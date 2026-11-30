@@ -66,6 +66,15 @@ export interface ReviewerCandidateDTO {
   specialtyName: string | null;
 }
 
+export interface CoauthorCandidateDTO {
+  id: number;
+  first_name: string;
+  last_name: string;
+  username: string;
+  fullName: string;
+  specialtyName: string | null;
+}
+
 export interface AIReportDTO {
   plagiarismPercentage: number;
   similarityScore: number;

@@ -68,6 +68,15 @@ export interface ReviewerCandidate {
   specialtyName: string | null;
 }
 
+export interface CoauthorCandidate {
+  id: number;
+  first_name: string;
+  last_name: string;
+  username: string;
+  fullName: string;
+  specialtyName: string | null;
+}
+
 interface ArticleRecord {
   id: number;
   title: string;
@@ -222,7 +231,28 @@ export const getArticulos = async (): Promise<Articulo[]> => {
   return data.data.map(toArticulo);
 };
 
-export const getMisArticulos = getArticulos;
+export const getMisArticulos = async (): Promise<Articulo[]> => {
+  const { data } = await axiosClient.get<ApiResponse<ArticleRecord[]>>(
+    '/articulos',
+    { params: { mine: '1' } },
+  );
+  if (!data.success || !Array.isArray(data.data)) {
+    throw new Error(data.error || 'No se pudieron cargar tus manuscritos.');
+  }
+  return data.data.map(toArticulo);
+};
+
+export const getCoautoresDisponibles = async (): Promise<CoauthorCandidate[]> => {
+  const { data } = await axiosClient.get<ApiResponse<CoauthorCandidate[]>>(
+    '/articulos/coautores',
+  );
+  if (!data.success || !Array.isArray(data.data)) {
+    throw new Error(
+      data.error || 'No se pudieron cargar los usuarios disponibles.',
+    );
+  }
+  return data.data;
+};
 
 export const getRevisoresComite = async (): Promise<ReviewerCandidate[]> => {
   const { data } = await axiosClient.get<ApiResponse<ReviewerCandidate[]>>(

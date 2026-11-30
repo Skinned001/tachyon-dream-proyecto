@@ -30,7 +30,7 @@ export const getNotificationDestination = (
     notification.tipo === 'MANUSCRITO_PUBLICADO' ||
     notification.tipo === 'MANUSCRITO_RETIRADO'
   ) {
-    return '/mis-articulos';
+    return `/mis-articulos${articleQuery}`;
   }
   if (notification.tipo === 'MANUSCRITO_APROBADO_PUBLICACION') {
     return '/editor';
