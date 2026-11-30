@@ -15,6 +15,7 @@ import { Notificaciones } from "../pages/Notificaciones";
 import { Perfil } from "../pages/Perfil";
 import { RecursosBibliotecaAdmin } from "../pages/RecursosBibliotecaAdmin";
 import { GestionPortal } from "../pages/GestionPortal";
+import { ManualUsuario } from "../pages/ManualUsuario";
 import { Registro } from "../pages/Registro";
 import { Revisiones } from "../pages/Revisiones";
 import { PrivateRoutes } from "./PrivateRoutes";
@@ -55,6 +56,7 @@ export function AppRoutes() {
           <Route path="analisis-similitud" element={<AnalisisSimilitud />} />
         </Route>
         <Route path="notificaciones" element={<Notificaciones />} />
+        <Route path="ayuda" element={<ManualUsuario />} />
         <Route path="perfil" element={<Perfil />} />
         <Route element={<RoleRoute allowedRoles={["ADMIN"]} />}>
           <Route path="admin/usuarios" element={<AdminUsuarios />} />

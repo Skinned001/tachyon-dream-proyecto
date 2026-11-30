@@ -1,14 +1,15 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
-  Activity,
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Eye,
   EyeOff,
-  LockKeyhole,
+  UserPlus,
 } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import * as authApi from "../api/auth.api";
+import { SESSION_NOTICE_STORAGE_KEY } from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
 
 const getSafeInternalRedirect = (value: string | null): string | null => {
@@ -30,6 +31,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [sessionNotice, setSessionNotice] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -41,12 +43,25 @@ export default function Login() {
   )?.from;
   const redirect = new URLSearchParams(location.search).get("redirect");
 
+  useEffect(() => {
+    try {
+      const notice = window.sessionStorage.getItem(SESSION_NOTICE_STORAGE_KEY);
+      if (notice) {
+        setSessionNotice(notice);
+        window.sessionStorage.removeItem(SESSION_NOTICE_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setSessionNotice("");
 
     if (!email.trim() || !password) {
-      setError("Ingresa tu correo institucional y clave para continuar.");
+      setError("Ingresá tu correo institucional y contraseña para continuar.");
       return;
     }
 
@@ -78,77 +93,97 @@ export default function Login() {
     <main className="relative grid min-h-[100dvh] bg-[#f2f7f4] lg:grid-cols-[1.05fr_.95fr]">
       <Link
         to="/"
-        className="absolute left-5 top-5 z-20 inline-flex h-10 items-center gap-2 rounded-xl border border-[#cfe4dc] bg-white/95 px-4 text-xs font-semibold text-[#173d3b] shadow-sm backdrop-blur-sm transition hover:bg-white hover:text-[#07584f] focus:outline-none focus:ring-4 focus:ring-[#bce8d8]/70 sm:left-8 sm:top-7"
+        className="absolute left-5 top-5 z-20 inline-flex h-11 items-center gap-2 rounded-xl border border-[#cfe4dc] bg-white/95 px-4 text-sm font-semibold text-[#102f2d] shadow-sm backdrop-blur-sm transition hover:bg-white hover:text-[#07584f] focus:outline-none focus:ring-4 focus:ring-[#bce8d8]/70 sm:left-8 sm:top-7"
       >
         <ArrowLeft size={16} />
         Volver al portal
       </Link>
 
-      <section className="relative hidden overflow-hidden bg-[#087366] px-[8%] pb-12 pt-24 text-[#f3fffa] lg:flex lg:flex-col lg:justify-between">
-        <div className="absolute -right-32 -top-32 h-[570px] w-[570px] rounded-full border border-[#a8ead5]/25" />
-        <div className="absolute -right-12 -top-12 h-[330px] w-[330px] rounded-full border border-[#a8ead5]/30" />
-        <div className="absolute bottom-[-260px] left-[-170px] h-[560px] w-[560px] rounded-full border border-[#a8ead5]/20" />
-        <div className="relative flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#a8ead5]/40 bg-[#effff8]/15">
-            <Activity size={20} />
-          </div>
+      <section className="relative hidden overflow-hidden bg-[#063b3a] px-[8%] pb-12 pt-24 text-[#f3fffa] lg:flex lg:flex-col lg:justify-between">
+        <div className="absolute -right-32 -top-32 h-[570px] w-[570px] rounded-full border border-[#a8ead5]/20" />
+        <div className="absolute -right-12 -top-12 h-[330px] w-[330px] rounded-full border border-[#a8ead5]/25" />
+        <div className="absolute bottom-[-260px] left-[-170px] h-[560px] w-[560px] rounded-full border border-[#a8ead5]/15" />
+
+        <div className="relative flex items-center gap-3.5">
+          <img
+            src="/images/evita_1.jpg"
+            alt="Hospital Interdistrital Evita"
+            className="h-12 w-12 rounded-xl border border-white/25 object-cover shadow-md"
+          />
           <div>
-            <p className="text-xs font-bold tracking-[.12em]">HOSPITAL EVITA</p>
-            <p className="mt-0.5 text-[10px] uppercase tracking-[.16em] text-[#c7f0df]">
-              Universitario
+            <p className="text-sm font-bold tracking-[.1em] text-white">
+              HOSPITAL INTERDISTRITAL EVITA
+            </p>
+            <p className="mt-0.5 text-xs uppercase tracking-[.14em] text-[#c7f0df]">
+              Revista Científica · HIEF
             </p>
           </div>
         </div>
+
         <div className="relative max-w-[540px] pb-10">
-          <p className="mb-5 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[.2em] text-[#d0f2e3]">
-            <span className="h-px w-7 bg-[#b3e8d3]" />
-            Revista HIEF
+          <p className="mb-5 flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[.18em] text-[#cdeee0]">
+            <span className="h-px w-8 bg-[#9bdcc4]" />
+            Acceso institucional
           </p>
-          <h1 className="font-editorial text-[clamp(44px,5vw,72px)] leading-[.98] tracking-[-.04em]">
+          <h1 className="font-editorial text-[clamp(42px,4.8vw,68px)] leading-[1.02] tracking-[-.035em] text-white">
             La evidencia
             <br />
             <i className="font-medium text-[#c0f2df]">mejora la atención.</i>
           </h1>
-          <p className="mt-7 max-w-[420px] text-[14px] leading-7 text-[#e0f4eb]">
-            Un espacio compartido para investigar, generar conocimiento y
-            contribuir a una mejor atención de salud en Formosa.
+          <p className="mt-6 max-w-[440px] text-base leading-7 text-[#e0f4eb]">
+            Plataforma de investigación y divulgación científica del Hospital
+            Interdistrital Evita junto al Instituto Politécnico Formosa.
           </p>
         </div>
-        <div className="relative flex items-end justify-between border-t border-[#b3e8d3]/30 pt-5 text-[10px] text-[#d0f2e3]">
-          <span>Producción científica · Investigación</span>
-          <span className="font-data">HIEF</span>
+
+        <div className="relative flex items-center justify-between border-t border-[#b3e8d3]/25 pt-5 text-xs text-[#d0f2e3]">
+          <span>Producción científica · Formosa</span>
+          <img
+            src="/images/Escudo%201-1.png"
+            alt="Escudo Instituto Politécnico Formosa"
+            className="h-9 w-auto object-contain"
+          />
         </div>
       </section>
 
       <section className="relative flex min-h-[100dvh] items-center justify-center px-6 pb-12 pt-20 sm:px-12 lg:py-12">
-        <div className="w-full max-w-[400px] page-enter">
-          <div className="mb-10 flex items-center gap-3 lg:hidden">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#087d70] text-[#f4fffb]">
-              <Activity size={20} />
-            </div>
+        <div className="w-full max-w-[420px] page-enter">
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <img
+              src="/images/evita_1.jpg"
+              alt="Hospital Interdistrital Evita"
+              className="h-11 w-11 rounded-xl border border-[#cfe4dc] object-cover"
+            />
             <div>
-              <p className="text-xs font-bold tracking-[.12em] text-[#173d3b]">
+              <p className="text-sm font-bold tracking-[.08em] text-[#102f2d]">
                 HOSPITAL EVITA
               </p>
-              <p className="text-[10px] uppercase tracking-[.15em] text-[#52766d]">
+              <p className="text-xs uppercase tracking-[.14em] text-[#355d55]">
                 Revista HIEF
               </p>
             </div>
           </div>
 
-          <p className="text-[10px] font-semibold uppercase tracking-[.19em] text-[#52766d]">
-            Espacio de investigación
-          </p>
-          <h2 className="font-editorial mt-3 text-[42px] leading-tight tracking-[-.035em] text-[#173d3b]">
-            Te damos la bienvenida.
+          <h2 className="font-editorial text-4xl leading-tight tracking-[-.03em] text-[#102f2d]">
+            Iniciar sesión
           </h2>
-          <p className="mt-2 text-[13px] leading-6 text-[#526e68]">
-            Ingresa con tus credenciales institucionales.
+          <p className="mt-2 text-sm text-[#35534d]">
+            Ingresá con tu correo institucional y contraseña.
           </p>
 
-          <form onSubmit={submit} className="mt-9 space-y-5">
+          {sessionNotice && (
+            <div
+              role="alert"
+              className="mt-6 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+            >
+              <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-700" />
+              <p className="leading-snug font-medium">{sessionNotice}</p>
+            </div>
+          )}
+
+          <form onSubmit={submit} className="mt-7 space-y-5">
             <label className="block">
-              <span className="mb-2 block text-[11px] font-semibold text-[#244f47]">
+              <span className="mb-2 block text-sm font-semibold text-[#173d3b]">
                 Correo institucional
               </span>
               <input
@@ -158,13 +193,13 @@ export default function Login() {
                 disabled={isSubmitting}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="autor@hief.gob.ar"
-                className="h-12 w-full rounded-xl border border-[#bfdcd0] bg-[#fcfefd] px-4 text-[13px] text-[#173d3b] outline-none transition focus:border-[#087d70] focus:ring-4 focus:ring-[#bce8d8]/70"
+                placeholder="usuario@hief.gob.ar"
+                className="h-12 w-full rounded-xl border border-[#b9d8ca] bg-white px-4 text-sm text-[#102f2d] outline-none transition focus:border-[#087d70] focus:ring-4 focus:ring-[#bce8d8]/70"
               />
             </label>
 
             <label className="block">
-              <span className="mb-2 block text-[11px] font-semibold text-[#244f47]">
+              <span className="mb-2 block text-sm font-semibold text-[#173d3b]">
                 Contraseña
               </span>
               <span className="relative block">
@@ -175,51 +210,57 @@ export default function Login() {
                   disabled={isSubmitting}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Hief2026*"
-                  className="h-12 w-full rounded-xl border border-[#bfdcd0] bg-[#fcfefd] px-4 pr-12 text-[13px] text-[#173d3b] outline-none transition focus:border-[#087d70] focus:ring-4 focus:ring-[#bce8d8]/70"
+                  placeholder="••••••••"
+                  className="h-12 w-full rounded-xl border border-[#b9d8ca] bg-white px-4 pr-12 text-sm text-[#102f2d] outline-none transition focus:border-[#087d70] focus:ring-4 focus:ring-[#bce8d8]/70"
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                   onClick={() => setShowPassword(!showPassword)}
                   disabled={isSubmitting}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#52766d] hover:text-[#07584f]"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#355d55] hover:text-[#07584f]"
                 >
-                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </span>
             </label>
 
             {error && (
-              <p role="alert" className="text-xs text-[#a3342d]">
+              <div
+                role="alert"
+                className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+              >
                 {error}
-              </p>
+              </div>
             )}
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="group mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#087d70] text-[13px] font-semibold text-white transition hover:bg-[#07584f] focus:outline-none focus:ring-4 focus:ring-[#bce8d8] disabled:cursor-not-allowed disabled:opacity-70"
+              className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#087d70] text-sm font-semibold text-white shadow-sm transition hover:bg-[#07584f] focus:outline-none focus:ring-4 focus:ring-[#bce8d8] disabled:cursor-not-allowed disabled:opacity-70"
             >
-              {isSubmitting ? "Ingresando..." : "Iniciar sesión"}
+              {isSubmitting ? "Ingresando..." : "Ingresar al sistema"}
               {!isSubmitting && (
                 <ArrowRight
-                  size={16}
+                  size={17}
                   className="transition-transform group-hover:translate-x-1"
                 />
               )}
             </button>
           </form>
 
-          <div className="mt-8 flex items-start gap-3 rounded-xl border border-[#cfe4dc] bg-[#e6f5ee] p-4">
-            <LockKeyhole size={16} className="mt-0.5 shrink-0 text-[#087366]" />
-            <p className="text-[10px] leading-5 text-[#42685e]">
-              Utiliza las credenciales de prueba proporcionadas (ej.
-              admin@hief.gob.ar / Hief2026*).
+          <div className="mt-7 rounded-xl border border-[#cfe4dc] bg-white p-4 text-sm text-[#35534d]">
+            <p className="font-medium text-[#102f2d]">
+              ¿Sos profesional de la salud y querés publicar?
             </p>
+            <Link
+              to="/registro"
+              className="mt-2 inline-flex items-center gap-1.5 font-semibold text-[#087d70] hover:text-[#07584f] hover:underline"
+            >
+              <UserPlus size={16} />
+              Solicitar registro de autor
+            </Link>
           </div>
-          <p className="mt-9 text-center text-[10px] text-[#607c73]">
-            © 2026 Hospital Interdistrital Evita
-          </p>
         </div>
       </section>
     </main>

@@ -7,7 +7,6 @@ import {
   Loader2,
   RefreshCw,
   Search,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 import {
@@ -121,32 +120,28 @@ export const AdminAuditoria = () => {
     <div className="space-y-7">
       <section className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[.17em] text-[#52766d]">
-            <ShieldCheck size={14} className="text-[#087d70]" />
-            Trazabilidad institucional
-          </p>
-          <h2 className="font-editorial mt-2 text-[32px] tracking-[-.03em] text-[#173d3b]">
+          <h2 className="font-editorial text-3xl tracking-[-.02em] text-[#102f2d] md:text-4xl">
             Auditoría del Sistema
           </h2>
-          <p className="mt-1 text-[13px] text-[#526e68]">
-            Historial inmutable de acciones críticas sobre manuscritos, convocatorias, usuarios, biblioteca, especialidades y portal oficial.
+          <p className="mt-1 text-sm text-[#35534d]">
+            Registro inmutable de acciones sobre manuscritos, convocatorias, usuarios, biblioteca y portal.
           </p>
         </div>
         <button
           type="button"
           onClick={() => void loadLogs()}
-          className="inline-flex h-10 items-center gap-1.5 self-start rounded-xl border border-[#cfe4dc] bg-[#fcfefd] px-3.5 text-xs font-semibold text-[#385f56] hover:bg-[#edf6f2] md:self-auto"
+          className="inline-flex h-11 items-center gap-2 self-start rounded-xl border border-[#b9d8ca] bg-white px-4 text-sm font-semibold text-[#173d3b] hover:bg-[#edf6f2] md:self-auto"
         >
-          <RefreshCw size={14} /> Actualizar
+          <RefreshCw size={15} /> Actualizar
         </button>
       </section>
 
-      <section className="grid items-end gap-3 rounded-2xl border border-[#d5e6df] bg-[#fcfefd] p-4 sm:grid-cols-2 lg:grid-cols-[1.3fr_180px_185px_185px_auto]">
+      <section className="grid items-end gap-3 rounded-2xl border border-[#d5e6df] bg-[#fcfefd] p-4 sm:grid-cols-2 lg:grid-cols-[1.3fr_200px_185px_185px_auto]">
         <label className="relative block">
           <span className="sr-only">Buscar en auditoría</span>
           <Search
-            size={15}
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64877c]"
+            size={16}
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#355d55]"
           />
           <input
             type="search"
@@ -156,7 +151,7 @@ export const AdminAuditoria = () => {
               setPage(1);
             }}
             placeholder="Buscar por usuario, acción o detalle..."
-            className="h-11 w-full rounded-xl border border-[#cfe4dc] bg-white pl-10 pr-3 text-xs text-[#173d3b] outline-none focus:border-[#087d70]"
+            className="h-11 w-full rounded-xl border border-[#b9d8ca] bg-white pl-10 pr-3 text-sm text-[#102f2d] outline-none focus:border-[#087d70]"
           />
         </label>
 
@@ -167,7 +162,7 @@ export const AdminAuditoria = () => {
             setEntityType(e.target.value as AuditEntityType | '');
             setPage(1);
           }}
-          className="h-11 rounded-xl border border-[#cfe4dc] bg-white px-3 text-xs text-[#244f47] outline-none focus:border-[#087d70]"
+          className="h-11 rounded-xl border border-[#b9d8ca] bg-white px-3 text-sm text-[#102f2d] outline-none focus:border-[#087d70]"
         >
           <option value="">Todos los módulos</option>
           <option value="ARTICULO">Manuscritos</option>
@@ -267,28 +262,28 @@ export const AdminAuditoria = () => {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${actionTone(
+                          className={`rounded-full border px-3 py-0.5 text-xs font-semibold ${actionTone(
                             item.action,
                           )}`}
                         >
                           {formatActionLabel(item.action)}
                         </span>
-                        <span className="rounded-md bg-[#edf5f1] px-2 py-0.5 text-[10px] font-medium text-[#385f56]">
+                        <span className="rounded-md bg-[#edf5f1] px-2.5 py-0.5 text-xs font-medium text-[#244f47]">
                           {entityLabels[item.entityType] ?? item.entityType}
                           {item.entityId !== null ? ` #${item.entityId}` : ''}
                         </span>
                         {item.actorRole && (
-                          <span className="font-data text-[10px] font-semibold text-[#52766d]">
+                          <span className="font-data text-xs font-semibold text-[#355d55]">
                             {item.actorRole}
                           </span>
                         )}
                       </div>
 
-                      <p className="mt-2 text-[13px] font-medium text-[#173d3b]">
+                      <p className="mt-2 text-sm font-semibold text-[#102f2d]">
                         {item.summary}
                       </p>
 
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#58786f]">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#35534d]">
                         <span>{item.actorName ?? 'Sistema'}</span>
                         <span className="font-data">
                           {formatDateTime(item.createdAt)}

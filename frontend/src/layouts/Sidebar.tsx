@@ -5,11 +5,12 @@ import {
   CheckSquare,
   ChevronLeft,
   ChevronRight,
-  ClipboardList,
   FileSearch,
   FileText,
   FileUp,
   FolderOpen,
+  Globe,
+  HelpCircle,
   Inbox,
   LogOut,
   Megaphone,
@@ -22,7 +23,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import type { UserRole } from '../types/user.types';
 
@@ -52,6 +53,7 @@ const sections: SidebarSection[] = [
     links: [
       { to: '/dashboard', label: 'Inicio', icon: Activity, end: true },
       { to: '/biblioteca', label: 'Biblioteca', icon: BookOpen },
+      { to: '/ayuda', label: 'Guía de Uso', icon: HelpCircle },
     ],
   },
   {
@@ -83,7 +85,7 @@ const sections: SidebarSection[] = [
       },
       {
         to: '/analisis-similitud',
-        label: 'Análisis de similitud',
+        label: 'Similitud IA',
         icon: FileSearch,
         allowedRoles: ['DDI', 'COMITE', 'ADMIN'],
         requireAuthor: true,
@@ -123,21 +125,21 @@ const sections: SidebarSection[] = [
         allowedRoles: ['ADMIN'],
       },
       {
-        to: '/admin/auditoria',
-        label: 'Auditoría',
-        icon: ShieldCheck,
+        to: '/admin/especialidades',
+        label: 'Especialidades',
+        icon: Stethoscope,
         allowedRoles: ['ADMIN'],
       },
       {
         to: '/admin/metricas',
-        label: 'Métricas',
+        label: 'Estadísticas',
         icon: BarChart3,
         allowedRoles: ['ADMIN', 'EDITOR'],
       },
       {
-        to: '/admin/especialidades',
-        label: 'Especialidades',
-        icon: Stethoscope,
+        to: '/admin/auditoria',
+        label: 'Auditoría',
+        icon: ShieldCheck,
         allowedRoles: ['ADMIN'],
       },
     ],
@@ -173,42 +175,55 @@ export function Sidebar({
         type="button"
         onClick={() => setMobileOpen(!mobileOpen)}
         aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
-        className="fixed left-4 top-4 z-50 flex h-10 w-10 items-center justify-center rounded-xl border border-[#c8e1d8] bg-[#fcfefd] text-[#07584f] shadow-sm md:hidden"
+        className="fixed left-4 top-4 z-50 flex h-11 w-11 items-center justify-center rounded-xl border border-[#b9d8ca] bg-white text-[#063b3a] shadow-sm md:hidden"
       >
-        {mobileOpen ? <X size={19} /> : <Menu size={19} />}
+        {mobileOpen ? <X size={20} /> : <Menu size={20} />}
       </button>
+
       {mobileOpen && (
         <button
           type="button"
           aria-label="Cerrar menú lateral"
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 z-30 bg-[#103a35]/30 md:hidden"
+          className="fixed inset-0 z-30 bg-[#052928]/45 backdrop-blur-[1px] md:hidden"
         />
       )}
+
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r border-[#cfe4dc] bg-[#e7f4ee] transition-all duration-300 md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex flex-col bg-[#063b3a] text-[#e6f5ee] shadow-xl transition-all duration-300 md:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
-        } ${collapsed ? 'md:w-[82px]' : 'md:w-[252px]'} w-[252px]`}
+        } ${collapsed ? 'md:w-[84px]' : 'md:w-[264px]'} w-[264px]`}
       >
-        <div className="flex h-[74px] shrink-0 items-center gap-3 border-b border-[#cfe4dc] px-5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#087d70] text-[#f4fffb]">
-            <ClipboardList size={20} strokeWidth={1.7} />
-          </div>
-          <div className={`min-w-0 ${collapsed ? 'md:hidden' : ''}`}>
-            <p className="text-[13px] font-bold tracking-wide text-[#173d3b]">
-              HOSPITAL EVITA
-            </p>
-            <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[.17em] text-[#52766d]">
-              Revista HIEF
-            </p>
-          </div>
+        <div className="flex h-[76px] shrink-0 items-center gap-3 border-b border-white/12 px-4">
+          <Link
+            to="/dashboard"
+            onClick={() => setMobileOpen(false)}
+            className={`flex min-w-0 items-center gap-3 ${collapsed ? 'md:mx-auto' : ''}`}
+          >
+            <img
+              src="/images/evita_1.jpg"
+              alt="Hospital Interdistrital Evita"
+              className="h-10 w-10 shrink-0 rounded-xl border border-white/25 object-cover shadow-sm"
+            />
+            <div className={`min-w-0 ${collapsed ? 'md:hidden' : ''}`}>
+              <p className="truncate text-sm font-bold tracking-wide text-white">
+                HOSPITAL EVITA
+              </p>
+              <p className="truncate text-xs font-medium text-[#a8e2ce]">
+                Revista HIEF
+              </p>
+            </div>
+          </Link>
         </div>
 
-        <nav className="scrollbar-subtle flex-1 space-y-5 overflow-y-auto px-3 py-5">
+        <nav
+          aria-label="Navegación principal"
+          className="scrollbar-subtle flex-1 space-y-5 overflow-y-auto px-3 py-5"
+        >
           {visibleSections.map((section) => (
             <div key={section.title}>
               <p
-                className={`mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.15em] text-[#58786f] ${
+                className={`mb-2 px-3 text-xs font-semibold uppercase tracking-[.12em] text-[#8bc9b5] ${
                   collapsed ? 'md:hidden' : ''
                 }`}
               >
@@ -223,16 +238,16 @@ export function Sidebar({
                     onClick={() => setMobileOpen(false)}
                     to={to}
                     className={({ isActive }) =>
-                      `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors ${
+                      `group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all ${
                         collapsed ? 'md:justify-center md:px-0' : ''
                       } ${
                         isActive
-                          ? 'bg-[#bce8d8] text-[#07584f] shadow-[inset_3px_0_0_#087d70]'
-                          : 'text-[#45665f] hover:bg-[#d5eee4] hover:text-[#07584f]'
+                          ? 'bg-[#087d70] text-white shadow-sm ring-1 ring-white/15'
+                          : 'text-[#d6f0e6] hover:bg-white/10 hover:text-white'
                       }`
                     }
                   >
-                    <Icon size={17} strokeWidth={1.8} className="shrink-0" />
+                    <Icon size={19} strokeWidth={1.85} className="shrink-0" />
                     <span className={collapsed ? 'md:hidden' : ''}>{label}</span>
                   </NavLink>
                 ))}
@@ -241,14 +256,26 @@ export function Sidebar({
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-[#cfe4dc] px-3 py-4">
+        <div className="shrink-0 space-y-1 border-t border-white/12 px-3 py-3.5">
+          <Link
+            to="/"
+            title={collapsed ? 'Ver Portal Público' : undefined}
+            onClick={() => setMobileOpen(false)}
+            className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#cdeee0] transition hover:bg-white/10 hover:text-white ${
+              collapsed ? 'md:justify-center md:px-0' : ''
+            }`}
+          >
+            <Globe size={18} className="shrink-0" />
+            <span className={collapsed ? 'md:hidden' : ''}>Portal Público</span>
+          </Link>
+
           <button
             type="button"
             onClick={onToggleCollapsed}
-            className="mb-2 hidden w-full items-center justify-center gap-2 rounded-lg py-2 text-xs text-[#45665f] hover:bg-[#d5eee4] md:flex"
+            className="hidden w-full items-center justify-center gap-2 rounded-xl py-2 text-xs font-medium text-[#a8e2ce] transition hover:bg-white/10 hover:text-white md:flex"
           >
             {collapsed ? (
-              <ChevronRight size={16} />
+              <ChevronRight size={17} />
             ) : (
               <>
                 <ChevronLeft size={16} />
@@ -256,15 +283,16 @@ export function Sidebar({
               </>
             )}
           </button>
+
           <button
             type="button"
             onClick={onSignOut}
             title={collapsed ? 'Cerrar sesión' : undefined}
-            className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium text-[#45665f] hover:bg-[#d5eee4] hover:text-[#07584f] ${
+            className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#ffd8d8] transition hover:bg-rose-500/20 hover:text-white ${
               collapsed ? 'md:justify-center md:px-0' : ''
             }`}
           >
-            <LogOut size={17} className="shrink-0" />
+            <LogOut size={18} className="shrink-0" />
             <span className={collapsed ? 'md:hidden' : ''}>Cerrar sesión</span>
           </button>
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDownToLine, BookMarked, BookOpen, Eye, FileText, Filter, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowDownToLine, BookMarked, BookOpen, Eye, FileText, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import {
   getFavoriteKey,
@@ -304,13 +304,16 @@ export const BibliotecaHome = () => {
 
   return (
     <div className="space-y-8">
-      <section className="relative overflow-hidden rounded-[22px] bg-[#087366] px-6 py-8 text-[#f3fffa] md:px-9 md:py-10">
-        <div className="absolute -right-12 -top-28 h-[380px] w-[380px] rounded-full border border-[#b3e8d3]/30" />
-        <div className="absolute -right-1 -top-16 h-[250px] w-[250px] rounded-full border border-[#b3e8d3]/35" />
-        <div className="relative max-w-[610px]">
-          <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[.18em] text-[#d0f2e3]"><BookOpen size={14} /> Colección de conocimiento</p>
-          <h2 className="font-editorial mt-4 text-[39px] leading-[1.02] tracking-[-.03em] md:text-[47px]">Una biblioteca para<br />mejores preguntas.</h2>
-          <p className="mt-4 max-w-[460px] text-[12px] leading-6 text-[#e0f4eb]">Métodos confiables, herramientas prácticas y lecturas para la comunidad de investigación del HIEF.</p>
+      <section className="relative overflow-hidden rounded-[22px] bg-[#063b3a] px-6 py-8 text-[#f3fffa] md:px-9 md:py-9">
+        <div className="absolute -right-12 -top-28 h-[380px] w-[380px] rounded-full border border-[#b3e8d3]/25" />
+        <div className="absolute -right-1 -top-16 h-[250px] w-[250px] rounded-full border border-[#b3e8d3]/30" />
+        <div className="relative max-w-[640px]">
+          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.16em] text-[#cdeee0]">
+            <BookOpen size={15} /> Biblioteca Virtual HIEF
+          </p>
+          <h2 className="font-editorial mt-3 text-4xl leading-tight tracking-[-.03em] md:text-5xl">
+            Artículos, manuales y protocolos.
+          </h2>
         </div>
       </section>
 
@@ -342,76 +345,71 @@ export const BibliotecaHome = () => {
         </section>
       )}
 
-      <section className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[.17em] text-[#52766d]">Biblioteca virtual</p>
-          <h3 className="font-editorial mt-2 text-[32px] tracking-[-.03em] text-[#173d3b]">Encuentra recursos para tu trabajo.</h3>
-        </div>
-        <div className="relative w-full md:max-w-[330px]">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#52766d]" size={16} />
-          <input ref={searchInput} type="search" placeholder="Buscar recursos..." value={query} onChange={e => setQuery(e.target.value)} className="h-11 w-full rounded-xl border border-[#bfdcd0] bg-[#fcfefd] pl-10 pr-10 text-[12px] text-[#173d3b] outline-none focus:border-[#087d70] focus:ring-4 focus:ring-[#bce8d8]" />
-          {query && <button onClick={() => setQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#52766d]"><X size={15} /></button>}
+      <section className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+        <h3 className="font-editorial text-3xl tracking-[-.02em] text-[#102f2d]">
+          Explorar catálogo
+        </h3>
+        <div className="relative w-full md:max-w-[380px]">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#355d55]" size={17} />
+          <input ref={searchInput} type="search" placeholder="Buscar por título, autor o área..." value={query} onChange={e => setQuery(e.target.value)} className="h-12 w-full rounded-xl border border-[#b9d8ca] bg-white pl-11 pr-10 text-sm text-[#102f2d] outline-none focus:border-[#087d70] focus:ring-4 focus:ring-[#bce8d8]" />
+          {query && <button onClick={() => setQuery('')} aria-label="Limpiar búsqueda" className="absolute right-3 top-1/2 -translate-y-1/2 text-[#355d55]"><X size={16} /></button>}
         </div>
       </section>
 
-      <section className="grid gap-7 lg:grid-cols-[190px_1fr]">
-        <aside className="space-y-5">
-          <div className="flex items-center gap-2 text-[11px] font-semibold text-[#244f47]"><SlidersHorizontal size={15} /> Filtrar colección</div>
-          <div>
-            <p className="mb-2 text-[9px] font-semibold uppercase tracking-[.14em] text-[#58786f]">Tipo de recurso</p>
-            <div className="scrollbar-subtle flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
+      <section className="grid gap-7 lg:grid-cols-[215px_1fr]">
+        <aside className="space-y-4">
+          <div className="flex items-center gap-2 text-sm font-bold text-[#102f2d]">
+            <SlidersHorizontal size={16} /> Categorías
+          </div>
+          <div className="scrollbar-subtle flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
+            <button
+              type="button"
+              onClick={() => {
+                setCategory(FAVORITES_FILTER);
+                const next = new URLSearchParams(searchParams);
+                next.set('guardados', '1');
+                setSearchParams(next, { replace: true });
+              }}
+              className={`flex shrink-0 items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-sm transition ${
+                category === FAVORITES_FILTER
+                  ? 'bg-[#bce8d8] font-semibold text-[#07584f] shadow-[inset_3px_0_0_#087d70]'
+                  : 'text-[#244f47] hover:bg-[#dff2e9]'
+              }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                <BookMarked size={15} />
+                Mis guardados
+              </span>
+              <span className="font-data rounded-full bg-white/90 px-2 py-0.5 text-xs font-semibold">
+                {savedCountInView}
+              </span>
+            </button>
+            {tiposDisponibles.map(type => (
               <button
+                key={type}
                 type="button"
                 onClick={() => {
-                  setCategory(FAVORITES_FILTER);
-                  const next = new URLSearchParams(searchParams);
-                  next.set('guardados', '1');
-                  setSearchParams(next, { replace: true });
+                  setCategory(type);
+                  if (searchParams.has('guardados')) {
+                    const next = new URLSearchParams(searchParams);
+                    next.delete('guardados');
+                    setSearchParams(next, { replace: true });
+                  }
                 }}
-                className={`flex shrink-0 items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[11px] transition ${
-                  category === FAVORITES_FILTER
-                    ? 'bg-[#bce8d8] font-semibold text-[#07584f] shadow-[inset_3px_0_0_#087d70]'
-                    : 'text-[#45665f] hover:bg-[#dff2e9]'
-                }`}
+                className={`shrink-0 rounded-xl px-3.5 py-2.5 text-left text-sm transition ${category === type ? 'bg-[#bce8d8] font-semibold text-[#07584f] shadow-[inset_3px_0_0_#087d70]' : 'text-[#244f47] hover:bg-[#dff2e9]'}`}
               >
-                <span className="inline-flex items-center gap-1.5">
-                  <BookMarked size={13} />
-                  Mis guardados
-                </span>
-                <span className="font-data rounded-full bg-white/80 px-1.5 py-0.5 text-[10px]">
-                  {savedCountInView}
-                </span>
+                {type === 'Todos los recursos' ? type : getCategoryLabel(type)}
               </button>
-              {tiposDisponibles.map(type => (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => {
-                    setCategory(type);
-                    if (searchParams.has('guardados')) {
-                      const next = new URLSearchParams(searchParams);
-                      next.delete('guardados');
-                      setSearchParams(next, { replace: true });
-                    }
-                  }}
-                  className={`shrink-0 rounded-lg px-3 py-2 text-left text-[11px] transition ${category === type ? 'bg-[#bce8d8] font-semibold text-[#07584f] shadow-[inset_3px_0_0_#087d70]' : 'text-[#45665f] hover:bg-[#dff2e9]'}`}
-                >
-                  {type === 'Todos los recursos' ? type : getCategoryLabel(type)}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="hidden rounded-xl border border-[#d5e6df] bg-[#fcfefd] p-4 lg:block">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#d7f2e6] text-[#087366]"><Filter size={15} /></div>
-            <p className="mt-3 text-[11px] font-semibold text-[#244f47]">Conexión en vivo</p>
-            <p className="mt-1 text-[10px] leading-4 text-[#526e68]">Mostrando recursos institucionales y publicaciones.</p>
+            ))}
           </div>
         </aside>
 
         <div>
           <div className="mb-4 flex items-center justify-between">
-            <p className="text-[11px] text-[#526e68]">Se muestran <span className="font-semibold text-[#244f47]">{loading ? '...' : visibleResources.length}</span> recursos</p>
-            <button onClick={() => { setCategory('Todos los recursos'); setQuery(''); }} className="flex items-center gap-1.5 text-[10px] font-medium text-[#45665f] hover:text-[#07584f]"><X size={12} /> Borrar filtros</button>
+            <p className="text-sm text-[#35534d]">Mostrando <span className="font-bold text-[#102f2d]">{loading ? '...' : visibleResources.length}</span> resultados</p>
+            {(category !== 'Todos los recursos' || query) && (
+              <button onClick={() => { setCategory('Todos los recursos'); setQuery(''); }} className="flex items-center gap-1.5 text-xs font-semibold text-[#087d70] hover:text-[#07584f]"><X size={14} /> Borrar filtros</button>
+            )}
           </div>
 
           {loading ? (

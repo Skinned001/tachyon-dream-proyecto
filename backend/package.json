@@ -8,7 +8,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "db:seed": "tsx src/database/seed.ts",
-    "seed": "tsx src/database/seed.ts"
+    "seed": "tsx src/database/seed.ts",
+    "seed:demo": "tsx src/database/seed-demo.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

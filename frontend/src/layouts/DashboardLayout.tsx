@@ -1,5 +1,5 @@
-import { ChevronDown, LogOut, User } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { ChevronDown, HelpCircle, LogOut, User } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { NotificacionesBell } from '../features/notificaciones/NotificacionesBell';
@@ -11,6 +11,14 @@ type DashboardLayoutProps = {
   onSignOut: () => void;
 };
 
+const roleDisplayNames: Record<string, string> = {
+  ADMIN: 'Administrador',
+  EDITOR: 'Editor',
+  DDI: 'Docencia e Inv.',
+  COMITE: 'Comité Científico',
+  STAFF: 'Autor / Personal',
+};
+
 export function DashboardLayout({
   children,
   onSignOut,
@@ -20,27 +28,53 @@ export function DashboardLayout({
   const [collapsed, setCollapsed] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [profileImageError, setProfileImageError] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
   const profileImageUrl = getProfileImageUrl(user?.profile_image);
 
   useEffect(() => {
     setProfileImageError(false);
   }, [profileImageUrl]);
 
+  useEffect(() => {
+    if (!isProfileMenuOpen) return;
+    const handleOutside = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(event.target)
+      ) {
+        setIsProfileMenuOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsProfileMenuOpen(false);
+    };
+    window.addEventListener('pointerdown', handleOutside);
+    window.addEventListener('keydown', handleEscape);
+    return () => {
+      window.removeEventListener('pointerdown', handleOutside);
+      window.removeEventListener('keydown', handleEscape);
+    };
+  }, [isProfileMenuOpen]);
+
   const getTitle = () => {
-    if (pathname.includes('recursos-biblioteca')) return 'Manuales y Documentos';
+    if (pathname.includes('recursos-biblioteca')) return 'Documentos de Biblioteca';
     if (pathname.includes('biblioteca')) return 'Biblioteca Virtual';
-    if (pathname.includes('analisis-similitud')) return 'Análisis de similitud';
-    if (pathname.includes('articulos')) return 'Mis Manuscritos';
+    if (pathname.includes('analisis-similitud')) return 'Análisis de Similitud';
+    if (pathname.includes('articulos')) return 'Mis Artículos';
     if (pathname.includes('mesa-entrada')) return 'Mesa de Entrada (DDI)';
     if (pathname.includes('revisiones')) return 'Panel de Revisión';
     if (pathname.includes('editor')) return 'Panel del Editor';
     if (pathname.includes('convocatorias')) return 'Convocatorias';
-    if (pathname.includes('admin/auditoria')) return 'Auditoría del Sistema';
-    if (pathname.includes('admin/usuarios')) return 'Manejo de Usuarios';
-    if (pathname.includes('admin/especialidades')) return 'Especialidades Médicas';
+    if (pathname.includes('gestion-portal')) return 'Portal y Revista Oficial';
+    if (pathname.includes('admin/metricas')) return 'Estadísticas';
+    if (pathname.includes('admin/auditoria')) return 'Auditoría';
+    if (pathname.includes('admin/usuarios')) return 'Usuarios';
+    if (pathname.includes('admin/especialidades')) return 'Especialidades';
     if (pathname.includes('notificaciones')) return 'Notificaciones';
+    if (pathname.includes('ayuda')) return 'Guía de Uso';
     if (pathname.includes('perfil')) return 'Mi Perfil';
-    return 'Resumen de Investigación';
+    return 'Inicio';
   };
 
   return (
@@ -52,94 +86,109 @@ export function DashboardLayout({
       />
       <div
         className={`min-h-[100dvh] transition-[padding] duration-300 ${
-          collapsed ? 'md:pl-[82px]' : 'md:pl-[252px]'
+          collapsed ? 'md:pl-[84px]' : 'md:pl-[264px]'
         }`}
       >
         {pathname !== '/perfil' && (
-          <header className="sticky top-0 z-20 flex h-[74px] items-center justify-between border-b border-[#d5e6df] bg-[#f8fcfa]/95 px-5 pl-[68px] backdrop-blur md:px-9 md:pl-9">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[.15em] text-[#52766d]">
-              Hospital Interdistrital Evita
-            </p>
-            <h1 className="mt-1 text-[16px] font-semibold tracking-[-.02em] text-[#173d3b]">
-              {getTitle()}
-            </h1>
-          </div>
-          <div className="relative flex items-center gap-2 md:gap-5">
-            <div className="hidden items-center gap-2 rounded-full border border-[#cfe4dc] bg-[#fcfefd] px-3 py-2 text-[11px] text-[#385f56] sm:flex">
-              <span className="h-2 w-2 rounded-full bg-[#16966c]" />
-              <span>API Conectada</span>
+          <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-[#cfe4dc] bg-white/95 px-5 pl-[72px] shadow-[0_1px_8px_rgba(6,59,58,.04)] backdrop-blur md:px-9 md:pl-9">
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-bold tracking-[-.02em] text-[#102f2d] sm:text-xl">
+                {getTitle()}
+              </h1>
             </div>
-            <div className="hidden h-7 w-px bg-[#d5e6df] sm:block" />
-            {user && <NotificacionesBell />}
-            <button
-              type="button"
-              onClick={() => setIsProfileMenuOpen((isOpen) => !isOpen)}
-              aria-haspopup="menu"
-              aria-expanded={isProfileMenuOpen}
-              className="flex items-center gap-2 rounded-md p-2 transition-colors hover:bg-gray-50"
-            >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#bce8d8] text-[11px] font-bold text-[#07584f]">
-                {profileImageUrl && !profileImageError ? (
-                  <img
-                    src={profileImageUrl}
-                    alt="Perfil"
-                    crossOrigin="anonymous"
-                    className="h-full w-full object-cover"
-                    onError={() => setProfileImageError(true)}
-                  />
-                ) : (
-                  <>
-                    {user?.first_name?.charAt(0) ?? 'U'}
-                    {user?.last_name?.charAt(0) ?? ''}
-                  </>
-                )}
-              </span>
-              <span className="hidden text-left sm:block">
-                <span className="block text-[11px] font-semibold text-[#244f47]">
-                  {user
-                    ? `${user.first_name} ${user.last_name}`.trim()
-                    : 'Mi Perfil'}
-                </span>
-                <span className="block text-[10px] text-[#52766d]">
-                  {user?.role ?? 'HIEF Journal'}
-                </span>
-              </span>
-              <ChevronDown className="text-[#52766d]" size={13} />
-            </button>
-            {isProfileMenuOpen && (
-              <div
-                role="menu"
-                className="absolute right-0 top-full z-50 mt-2 w-48 rounded-md border border-gray-200 bg-white py-1 shadow-lg"
+
+            <div className="flex items-center gap-2 sm:gap-3">
+              <Link
+                to="/ayuda"
+                title="Guía de Uso"
+                className="hidden h-10 items-center gap-1.5 rounded-xl border border-[#cfe4dc] bg-[#f7fbf9] px-3.5 text-sm font-medium text-[#173d3b] transition hover:border-[#82c4a9] hover:bg-[#e7f4ee] hover:text-[#07584f] sm:inline-flex"
               >
-                <Link
-                  to="/perfil"
-                  role="menuitem"
-                  onClick={() => setIsProfileMenuOpen(false)}
-                  className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                >
-                  <User className="h-4 w-4 text-blue-500" />
-                  Ver Perfil
-                </Link>
-                <div className="my-1 border-t border-gray-100" />
+                <HelpCircle size={17} />
+                <span>Ayuda</span>
+              </Link>
+
+              {user && <NotificacionesBell />}
+
+              <div ref={profileMenuRef} className="relative">
                 <button
                   type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setIsProfileMenuOpen(false);
-                    onSignOut();
-                  }}
-                  className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                  onClick={() => setIsProfileMenuOpen((isOpen) => !isOpen)}
+                  aria-haspopup="menu"
+                  aria-expanded={isProfileMenuOpen}
+                  className="flex items-center gap-2.5 rounded-xl border border-transparent px-2.5 py-1.5 transition hover:border-[#cfe4dc] hover:bg-[#f4faf7]"
                 >
-                  <LogOut className="h-4 w-4" />
-                  Cerrar Sesión
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#d4f2e6] text-xs font-bold text-[#07584f] ring-1 ring-[#9bcfbb]">
+                    {profileImageUrl && !profileImageError ? (
+                      <img
+                        src={profileImageUrl}
+                        alt="Perfil"
+                        crossOrigin="anonymous"
+                        className="h-full w-full object-cover"
+                        onError={() => setProfileImageError(true)}
+                      />
+                    ) : (
+                      <>
+                        {user?.first_name?.charAt(0) ?? 'U'}
+                        {user?.last_name?.charAt(0) ?? ''}
+                      </>
+                    )}
+                  </span>
+                  <span className="hidden text-left sm:block">
+                    <span className="block text-sm font-semibold leading-tight text-[#102f2d]">
+                      {user
+                        ? `${user.first_name} ${user.last_name}`.trim()
+                        : 'Mi Perfil'}
+                    </span>
+                    <span className="block text-xs font-medium text-[#355d55]">
+                      {user ? roleDisplayNames[user.role] ?? user.role : 'HIEF'}
+                    </span>
+                  </span>
+                  <ChevronDown className="text-[#355d55]" size={15} />
                 </button>
+
+                {isProfileMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-[#cfe4dc] bg-white py-1.5 shadow-lg"
+                  >
+                    <Link
+                      to="/perfil"
+                      role="menuitem"
+                      onClick={() => setIsProfileMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-[#173d3b] hover:bg-[#edf6f2]"
+                    >
+                      <User className="h-4 w-4 text-[#087d70]" />
+                      Mi Perfil
+                    </Link>
+                    <Link
+                      to="/ayuda"
+                      role="menuitem"
+                      onClick={() => setIsProfileMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-[#173d3b] hover:bg-[#edf6f2]"
+                    >
+                      <HelpCircle className="h-4 w-4 text-[#087d70]" />
+                      Guía de Uso
+                    </Link>
+                    <div className="my-1 border-t border-[#e3eee9]" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setIsProfileMenuOpen(false);
+                        onSignOut();
+                      }}
+                      className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm font-medium text-rose-700 hover:bg-rose-50"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      Cerrar Sesión
+                    </button>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            </div>
           </header>
         )}
-        <main className="page-enter mx-auto max-w-[1440px] px-5 py-8 md:px-9 md:py-10">
+        <main className="page-enter mx-auto max-w-[1440px] px-5 py-7 md:px-9 md:py-9">
           {children}
         </main>
       </div>

@@ -201,19 +201,19 @@ const getKpis = (summary: DashboardSummary) => {
 };
 
 const RecentArticle = ({ article }: { article: DashboardRecentArticle }) => (
-  <article className="flex items-start justify-between gap-3 px-5 py-5 transition hover:bg-[#f1f9f5] md:px-6">
+  <article className="flex items-start justify-between gap-4 px-5 py-4 transition hover:bg-[#f1f9f5] md:px-6">
     <div className="min-w-0">
-      <h4 className="max-w-[520px] text-[12px] font-semibold leading-5 text-[#244f47]">
+      <h4 className="max-w-[540px] text-sm font-semibold leading-snug text-[#102f2d]">
         {article.title}
       </h4>
-      <p className="mt-1.5 text-[10px] text-[#52766d]">
+      <p className="mt-1 text-xs font-medium text-[#355d55]">
         {[article.autorNombre, article.convocatoriaTitle].filter(Boolean).join(' · ') ||
           'Sin datos adicionales'}
       </p>
-      <p className="mt-3 text-[10px] text-[#58786f]">{formatDate(article.createdAt, true)}</p>
+      <p className="mt-1.5 text-xs text-[#526e68]">{formatDate(article.createdAt, true)}</p>
     </div>
     <span
-      className={`mt-0.5 shrink-0 rounded-full px-2.5 py-1 text-[9px] font-semibold ${getStatusTone(article.estado)}`}
+      className={`mt-0.5 shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${getStatusTone(article.estado)}`}
     >
       {stateLabels[article.estado]}
     </span>
@@ -277,20 +277,17 @@ export const DashboardHome = () => {
 
   return (
     <div className="space-y-8">
-      <section className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+      <section className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[.17em] text-[#52766d]">
+          <p className="text-xs font-semibold uppercase tracking-[.14em] text-[#355d55]">
             {today}
           </p>
-          <h2 className="font-editorial mt-2 text-[40px] leading-tight tracking-[-.035em] text-[#173d3b] md:text-[48px]">
+          <h2 className="font-editorial mt-1.5 text-4xl leading-tight tracking-[-.03em] text-[#102f2d] md:text-[44px]">
             Buen día{user?.first_name ? `, ${user.first_name}` : ''}.
           </h2>
-          <p className="mt-2 text-[13px] text-[#526e68]">
-            Resumen de actividad del Hospital Interdistrital Evita.
-          </p>
         </div>
         <Link
-          className="inline-flex h-10 items-center gap-2 self-start rounded-xl border border-[#9bcfbb] bg-[#e2f4ec] px-4 text-[12px] font-semibold text-[#07584f] transition hover:border-[#087d70] hover:bg-[#c8ecdc] md:self-auto"
+          className="inline-flex h-11 items-center gap-2 self-start rounded-xl border border-[#9bcfbb] bg-[#e2f4ec] px-5 text-sm font-semibold text-[#07584f] transition hover:border-[#087d70] hover:bg-[#c8ecdc] md:self-auto"
           to="/biblioteca"
         >
           Explorar biblioteca <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -316,44 +313,44 @@ export const DashboardHome = () => {
       <section aria-label="Indicadores" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {loading && !summary
           ? Array.from({ length: 4 }, (_, index) => (
-              <article
-                key={index}
-                className="animate-pulse rounded-2xl border border-[#d5e6df] bg-white p-5"
-              >
-                <div className="h-3 w-28 rounded bg-[#e3eee9]" />
-                <div className="mt-6 h-9 w-20 rounded bg-[#e3eee9]" />
-                <div className="mt-3 h-3 w-36 rounded bg-[#edf4f0]" />
-              </article>
-            ))
+            <article
+              key={index}
+              className="animate-pulse rounded-2xl border border-[#d5e6df] bg-white p-5"
+            >
+              <div className="h-3 w-28 rounded bg-[#e3eee9]" />
+              <div className="mt-6 h-9 w-20 rounded bg-[#e3eee9]" />
+              <div className="mt-3 h-3 w-36 rounded bg-[#edf4f0]" />
+            </article>
+          ))
           : kpis.map(({ label, value, note, icon: Icon, tint }) => (
-              <article
-                key={label}
-                className="rounded-2xl border border-[#d5e6df] bg-white p-5"
-              >
-                <div className="flex items-center justify-between">
-                  <p className="text-[11px] font-medium text-[#42685e]">{label}</p>
-                  <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${tint}`}>
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                </div>
-                <div className="mt-4 flex min-h-12 flex-wrap items-end justify-between gap-x-2 gap-y-1">
-                  <p className="font-editorial text-[37px] leading-none text-[#173d3b]">
-                    {value.toLocaleString('es-AR')}
-                  </p>
-                  <p className="pb-1 text-[10px] text-[#58786f]">{note}</p>
-                </div>
-              </article>
-            ))}
+            <article
+              key={label}
+              className="rounded-2xl border border-[#d5e6df] bg-white p-5 shadow-sm"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-[#244f47]">{label}</p>
+                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tint}`}>
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+              </div>
+              <div className="mt-4 flex min-h-12 flex-wrap items-end justify-between gap-x-2 gap-y-1">
+                <p className="font-editorial text-4xl leading-none text-[#102f2d]">
+                  {value.toLocaleString('es-AR')}
+                </p>
+                <p className="pb-0.5 text-xs font-medium text-[#355d55]">{note}</p>
+              </div>
+            </article>
+          ))}
       </section>
 
       {(summary?.role === 'ADMIN' || summary?.role === 'EDITOR') && (
         <section className="rounded-2xl border border-[#d5e6df] bg-white p-5 md:p-6">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
-              <h3 className="text-[14px] font-semibold text-[#244f47]">
+              <h3 className="text-base font-bold text-[#102f2d]">
                 Distribución de artículos
               </h3>
-              <p className="mt-1 text-[11px] text-[#58786f]">
+              <p className="mt-0.5 text-xs font-medium text-[#355d55]">
                 {distributionTotal.toLocaleString('es-AR')} artículos en total
               </p>
             </div>
@@ -396,9 +393,9 @@ export const DashboardHome = () => {
                   .map((item) => (
                     <li
                       key={item.estado}
-                      className="flex items-center gap-1.5 text-[10px] text-[#526e68]"
+                      className="flex items-center gap-2 text-xs font-medium text-[#244f47]"
                     >
-                      <span className={`h-2 w-2 rounded-full ${stateColors[item.estado]}`} />
+                      <span className={`h-2.5 w-2.5 rounded-full ${stateColors[item.estado]}`} />
                       {stateLabels[item.estado]} ({item.count})
                     </li>
                   ))}
@@ -420,17 +417,12 @@ export const DashboardHome = () => {
       ) : summary ? (
         <section className="grid gap-5 xl:grid-cols-[1.65fr_1fr]">
           <div className="overflow-hidden rounded-2xl border border-[#d5e6df] bg-white">
-            <div className="flex items-center justify-between border-b border-[#dcebe5] px-5 py-5 md:px-6">
-              <div>
-                <h3 className="text-[14px] font-semibold text-[#244f47]">
-                  {getRecentTitle(summary)}
-                </h3>
-                <p className="mt-1 text-[11px] text-[#58786f]">
-                  Últimos registros del sistema
-                </p>
-              </div>
+            <div className="flex items-center justify-between border-b border-[#dcebe5] px-5 py-4 md:px-6">
+              <h3 className="text-base font-bold text-[#102f2d]">
+                {getRecentTitle(summary)}
+              </h3>
               <Link
-                className="inline-flex items-center rounded-lg px-2 py-1.5 text-[11px] font-semibold text-[#087366] hover:bg-[#e2f4ec]"
+                className="inline-flex items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#087366] hover:bg-[#e2f4ec]"
                 to={getRecentPath(summary)}
               >
                 Ver todos <ArrowUpRight className="ml-1 h-4 w-4" aria-hidden="true" />
@@ -465,8 +457,8 @@ export const DashboardHome = () => {
                 <ul className="mt-4 divide-y divide-[#b3e8d3]/25">
                   {summary.convocatoriasAbiertasList.map((convocation) => (
                     <li key={convocation.id} className="py-3 first:pt-0 last:pb-0">
-                      <p className="text-[12px] font-semibold leading-5">{convocation.title}</p>
-                      <p className="mt-1 flex items-center gap-1.5 text-[10px] text-[#d0f2e3]">
+                      <p className="text-sm font-semibold leading-snug text-white">{convocation.title}</p>
+                      <p className="mt-1 flex items-center gap-1.5 text-xs text-[#d0f2e3]">
                         <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         Cierra el {formatDate(convocation.fechaFin, true)}
                       </p>
@@ -474,7 +466,7 @@ export const DashboardHome = () => {
                   ))}
                 </ul>
               ) : (
-                <p className="mt-4 rounded-xl bg-[#e9fff5]/10 px-4 py-4 text-[11px] leading-5 text-[#e0f4eb]">
+                <p className="mt-4 rounded-xl bg-[#e9fff5]/10 px-4 py-4 text-sm leading-6 text-[#e0f4eb]">
                   No hay convocatorias abiertas en este momento.
                 </p>
               )}
