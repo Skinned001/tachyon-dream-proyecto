@@ -594,7 +594,7 @@ export class ArticuloService {
       const authorName = formatFullName(article.responsible) ?? 'Un autor';
       await Promise.all([
         notificarUsuariosPorRol(
-          ['DDI'],
+          ['DDI', 'ADMIN'],
           'MANUSCRITO_RECIBIDO',
           'Nuevo manuscrito recibido',
           `${authorName} envió el manuscrito "${article.title}" para evaluación inicial en Mesa de Entrada.`,
@@ -1016,7 +1016,7 @@ export class ArticuloService {
           article.id,
         ),
         notificarUsuariosPorRol(
-          ['EDITOR'],
+          ['EDITOR', 'ADMIN'],
           'MANUSCRITO_APROBADO_PUBLICACION',
           'Manuscrito aprobado listo para publicar',
           `El manuscrito "${article.title}" fue aprobado por el Comité Científico y está listo para su publicación.`,
@@ -1095,7 +1095,7 @@ export class ArticuloService {
         article.id,
       ),
       notificarUsuariosPorRol(
-        ['EDITOR'],
+        ['EDITOR', 'ADMIN'],
         'MANUSCRITO_APROBADO_PUBLICACION',
         'Manuscrito aprobado listo para publicar',
         `El manuscrito "${article.title}" quedó aprobado para publicación tras validar sus correcciones.`,

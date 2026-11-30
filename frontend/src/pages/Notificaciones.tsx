@@ -9,49 +9,12 @@ import {
 } from '../api/notificaciones.api';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { useAuth } from '../context/AuthContext';
 import { formatDateTime } from '../utils/formatDate';
-
-const getNotificationDestination = (
-  notification: Notificacion,
-): string | null => {
-  if (notification.tipo === 'MANUSCRITO_RECIBIDO') {
-    return '/mesa-entrada';
-  }
-  if (
-    notification.tipo === 'MANUSCRITO_ASIGNADO' ||
-    notification.tipo === 'MANUSCRITO_CORREGIDO'
-  ) {
-    return '/revisiones';
-  }
-  if (
-    notification.tipo === 'MANUSCRITO_EN_REVISION' ||
-    notification.tipo === 'MANUSCRITO_RECHAZADO_DDI' ||
-    notification.tipo === 'MANUSCRITO_RESUELTO' ||
-    notification.tipo === 'MANUSCRITO_PUBLICADO' ||
-    notification.tipo === 'MANUSCRITO_RETIRADO'
-  ) {
-    return '/mis-articulos';
-  }
-  if (notification.tipo === 'MANUSCRITO_APROBADO_PUBLICACION') {
-    return '/editor';
-  }
-
-  const content =
-    `${notification.title} ${notification.message}`.toLocaleLowerCase();
-
-  if (content.includes('solicitud') || content.includes('registro pendiente')) {
-    return '/admin/usuarios?tab=solicitudes';
-  }
-  if (content.includes('artículo') || content.includes('manuscrito')) {
-    return '/mis-articulos';
-  }
-  if (content.includes('cuenta habilitada') || content.includes('cuenta aprobada')) {
-    return '/perfil';
-  }
-  return null;
-};
+import { getNotificationDestination } from '../utils/notificationDestination';
 
 export const Notificaciones = () => {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [notifs, setNotifs] = useState<Notificacion[]>([]);
   const [noLeidasCount, setNoLeidasCount] = useState(0);
@@ -94,7 +57,7 @@ export const Notificaciones = () => {
         window.dispatchEvent(new Event('notifications-updated'));
       }
 
-      const destination = getNotificationDestination(notification);
+      const destination = getNotificationDestination(notification, user);
       if (destination) navigate(destination);
     } catch (requestError: unknown) {
       setError(
@@ -217,7 +180,7 @@ export const Notificaciones = () => {
                     <span className="mt-2 block text-xs text-gray-400">
                       {formatDateTime(notification.createdAt)}
                     </span>
-                    {getNotificationDestination(notification) && (
+                    {getNotificationDestination(notification, user) && (
                       <span className="mt-1 inline-block text-xs font-medium text-blue-600">
                         Haz clic para ir a la sección
                       </span>

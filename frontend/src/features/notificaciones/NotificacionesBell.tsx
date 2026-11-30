@@ -1,6 +1,6 @@
 import { Bell, CheckCheck, Loader2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   getNotificaciones,
   markAllAsRead,
@@ -10,12 +10,14 @@ import {
 } from '../../api/notificaciones.api';
 import { useAuth } from '../../context/AuthContext';
 import { formatDateTime } from '../../utils/formatDate';
+import { getNotificationDestination } from '../../utils/notificationDestination';
 
 const getErrorMessage = (error: unknown, fallback: string): string =>
   error instanceof Error ? error.message : fallback;
 
 export function NotificacionesBell() {
   const { user, updateUser } = useAuth();
+  const navigate = useNavigate();
   const [notificaciones, setNotificaciones] = useState<Notificacion[]>([]);
   const [noLeidasCount, setNoLeidasCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -29,7 +31,46 @@ export function NotificacionesBell() {
     text: string;
   } | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const isMountedRef = useRef(true);
   const userId = user?.id;
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const fetchNotificaciones = useCallback(async () => {
+    if (userId === undefined) {
+      setNotificaciones([]);
+      setNoLeidasCount(0);
+      setIsLoading(false);
+      return;
+    }
+
+    try {
+      const result = await getNotificaciones();
+      if (isMountedRef.current) {
+        setNotificaciones(result.notificaciones);
+        setNoLeidasCount(result.noLeidasCount);
+        setError('');
+      }
+    } catch (requestError: unknown) {
+      if (isMountedRef.current) {
+        setError(
+          getErrorMessage(
+            requestError,
+            'No se pudieron cargar las notificaciones.',
+          ),
+        );
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setIsLoading(false);
+      }
+    }
+  }, [userId]);
 
   useEffect(() => {
     if (userId === undefined) {
@@ -39,42 +80,21 @@ export function NotificacionesBell() {
       return;
     }
 
-    let isCurrent = true;
-    const fetchNotificaciones = async () => {
-      try {
-        const result = await getNotificaciones();
-        if (isCurrent) {
-          setNotificaciones(result.notificaciones);
-          setNoLeidasCount(result.noLeidasCount);
-          setError('');
-        }
-      } catch (requestError: unknown) {
-        if (isCurrent) {
-          setError(
-            getErrorMessage(
-              requestError,
-              'No se pudieron cargar las notificaciones.',
-            ),
-          );
-        }
-      } finally {
-        if (isCurrent) {
-          setIsLoading(false);
-        }
-      }
-    };
-
     setIsLoading(true);
     void fetchNotificaciones();
     const intervalId = window.setInterval(() => {
       void fetchNotificaciones();
     }, 60_000);
+    const handleSync = () => {
+      void fetchNotificaciones();
+    };
+    window.addEventListener('notifications-updated', handleSync);
 
     return () => {
-      isCurrent = false;
       window.clearInterval(intervalId);
+      window.removeEventListener('notifications-updated', handleSync);
     };
-  }, [userId]);
+  }, [fetchNotificaciones, userId]);
 
   useEffect(() => {
     setRecibirNotificaciones(user?.recibirNotificaciones ?? true);
@@ -112,25 +132,32 @@ export function NotificacionesBell() {
 
   if (!user) return null;
 
-  const handleMarkAsRead = async (notification: Notificacion) => {
-    if (notification.read) return;
+  const handleOpenNotification = async (notification: Notificacion) => {
+    if (!notification.read) {
+      try {
+        await markAsRead(notification.id);
+        setNotificaciones((current) =>
+          current.map((item) =>
+            item.id === notification.id ? { ...item, read: true } : item,
+          ),
+        );
+        setNoLeidasCount((current) => Math.max(0, current - 1));
+        window.dispatchEvent(new Event('notifications-updated'));
+      } catch (requestError: unknown) {
+        setError(
+          getErrorMessage(
+            requestError,
+            'No se pudo marcar la notificación como leída.',
+          ),
+        );
+        return;
+      }
+    }
 
-    try {
-      await markAsRead(notification.id);
-      setNotificaciones((current) =>
-        current.map((item) =>
-          item.id === notification.id ? { ...item, read: true } : item,
-        ),
-      );
-      setNoLeidasCount((current) => Math.max(0, current - 1));
-      window.dispatchEvent(new Event('notifications-updated'));
-    } catch (requestError: unknown) {
-      setError(
-        getErrorMessage(
-          requestError,
-          'No se pudo marcar la notificación como leída.',
-        ),
-      );
+    const destination = getNotificationDestination(notification, user);
+    if (destination) {
+      setIsOpen(false);
+      navigate(destination);
     }
   };
 
@@ -192,7 +219,13 @@ export function NotificacionesBell() {
     <div ref={dropdownRef} className="relative">
       <button
         type="button"
-        onClick={() => setIsOpen((open) => !open)}
+        onClick={() => {
+          const nextOpen = !isOpen;
+          setIsOpen(nextOpen);
+          if (nextOpen) {
+            void fetchNotificaciones();
+          }
+        }}
         aria-label={
           noLeidasCount > 0
             ? `Notificaciones, ${noLeidasCount} sin leer`
@@ -263,42 +296,54 @@ export function NotificacionesBell() {
                 No tenés notificaciones por el momento.
               </p>
             ) : (
-              notificaciones.map((notification) => (
-                <button
-                  key={notification.id}
-                  type="button"
-                  onClick={() => void handleMarkAsRead(notification)}
-                  disabled={notification.read}
-                  className={`flex w-full gap-3 border-b border-[#edf3f0] px-4 py-3 text-left transition-colors ${
-                    notification.read
-                      ? 'bg-[#fcfefd]'
-                      : 'bg-[#edf8f3] hover:bg-[#e2f3eb]'
-                  }`}
-                >
-                  <span className="mt-1 flex w-3 shrink-0 justify-center">
-                    {!notification.read && (
-                      <span className="h-2 w-2 rounded-full bg-[#087d70]" />
-                    )}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span
-                      className={`block text-[13px] ${
-                        notification.read
-                          ? 'font-medium text-[#45665f]'
-                          : 'font-bold text-[#173d3b]'
-                      }`}
-                    >
-                      {notification.title}
+              notificaciones.map((notification) => {
+                const destination = getNotificationDestination(notification, user);
+                return (
+                  <button
+                    key={notification.id}
+                    type="button"
+                    onClick={() => void handleOpenNotification(notification)}
+                    aria-label={
+                      destination
+                        ? `${notification.read ? 'Abrir' : 'Marcar como leída y abrir'}: ${notification.title}`
+                        : `${notification.read ? 'Notificación' : 'Marcar como leída'}: ${notification.title}`
+                    }
+                    className={`flex w-full gap-3 border-b border-[#edf3f0] px-4 py-3 text-left transition-colors ${
+                      notification.read
+                        ? 'bg-[#fcfefd] hover:bg-[#f4faf7]'
+                        : 'bg-[#edf8f3] hover:bg-[#e2f3eb]'
+                    }`}
+                  >
+                    <span className="mt-1 flex w-3 shrink-0 justify-center">
+                      {!notification.read && (
+                        <span className="h-2 w-2 rounded-full bg-[#087d70]" />
+                      )}
                     </span>
-                    <span className="mt-1 block text-xs leading-relaxed text-[#526e68]">
-                      {notification.message}
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className={`block text-[13px] ${
+                          notification.read
+                            ? 'font-medium text-[#45665f]'
+                            : 'font-bold text-[#173d3b]'
+                        }`}
+                      >
+                        {notification.title}
+                      </span>
+                      <span className="mt-1 block text-xs leading-relaxed text-[#526e68]">
+                        {notification.message}
+                      </span>
+                      <span className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-[#78918a]">
+                        <span>{formatDateTime(notification.createdAt)}</span>
+                        {destination && (
+                          <span className="font-semibold text-[#087d70]">
+                            Ir a la sección
+                          </span>
+                        )}
+                      </span>
                     </span>
-                    <span className="mt-1.5 block text-[10px] text-[#78918a]">
-                      {formatDateTime(notification.createdAt)}
-                    </span>
-                  </span>
-                </button>
-              ))
+                  </button>
+                );
+              })
             )}
           </div>
 
