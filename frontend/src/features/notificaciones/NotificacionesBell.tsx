@@ -214,7 +214,7 @@ export function NotificacionesBell() {
         <section
           role="dialog"
           aria-label="Notificaciones"
-          className="absolute right-0 top-full z-[60] mt-3 flex max-h-[min(34rem,calc(100dvh-6rem))] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[#cfe4dc] bg-[#fcfefd] shadow-[0_16px_50px_rgba(23,61,59,.18)] sm:w-[360px]"
+          className="fixed inset-x-3 top-[78px] z-[60] flex max-h-[min(34rem,calc(100dvh-6rem))] flex-col overflow-hidden rounded-2xl border border-[#cfe4dc] bg-[#fcfefd] shadow-[0_18px_55px_rgba(23,61,59,.22)] ring-1 ring-[#087d70]/10 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3 sm:w-[360px] sm:shadow-[0_16px_50px_rgba(23,61,59,.18)] sm:ring-0"
         >
           <header className="flex items-center justify-between gap-2 border-b border-[#e1eee8] px-4 py-3.5">
             <h2 className="text-sm font-bold text-[#173d3b]">Notificaciones</h2>

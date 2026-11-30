@@ -9187,3 +9187,5 @@ En `src/utils/mailer.ts`, asegurarse de que si el correo falla, el error se mues
 
 ## Respuesta esperada
 Confirmame que la lógica de estados fue corregida y si `npm run build` pasó.
+
+bien intentemos corregir estos problemas visuales que aparecieron en esta sesion en el celular que es el boton de volver atras en la primera se ve incomodo y encima tapa todo lo del frente deberiamos de ajustarlo, el segudo es sobre las notifaciones esta se encuentrann descolocadas y deberia de verse mas de frente 

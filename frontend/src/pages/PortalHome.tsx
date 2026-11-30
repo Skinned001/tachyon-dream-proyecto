@@ -313,19 +313,19 @@ export function PortalHome() {
         <nav className="mx-auto flex max-w-[1240px] items-center justify-between gap-4 px-5 py-3.5 md:px-8">
           <a
             href="#inicio"
-            className="flex items-center gap-3"
+            className="flex min-w-0 items-center gap-3"
             aria-label="Hospital Interdistrital Evita e Instituto Politécnico Formosa, inicio"
           >
             <img
               src="/images/evita_1.jpg"
               alt="Emblema Hospital Interdistrital Evita"
-              className="h-11 w-11 rounded-xl border border-[#cfe4dc] object-cover shadow-sm"
+              className="h-10 w-10 shrink-0 rounded-xl border border-[#cfe4dc] object-cover shadow-sm sm:h-11 sm:w-11"
             />
-            <span className="leading-tight">
-              <span className="block text-xs font-bold tracking-[.1em] text-[#102f2d] sm:text-sm">
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-xs font-bold tracking-[.08em] text-[#102f2d] sm:text-sm sm:tracking-[.1em]">
                 HOSPITAL INTERDISTRITAL EVITA
               </span>
-              <span className="mt-0.5 block text-[11px] font-medium uppercase tracking-[.14em] text-[#355d55]">
+              <span className="mt-0.5 block truncate text-[11px] font-medium uppercase tracking-[.12em] text-[#355d55] sm:tracking-[.14em]">
                 Revista Científica · HIEF
               </span>
             </span>
@@ -361,10 +361,10 @@ export function PortalHome() {
             </a>
             <Link
               to={user ? '/dashboard' : '/login'}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#087d70] px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-[#07584f] sm:text-sm"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#087d70] px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#07584f] sm:gap-2 sm:px-4 sm:text-sm"
             >
               {user ? 'Ir al Panel' : 'Acceso institucional'}{' '}
-              <ArrowRight size={15} />
+              <ArrowRight size={15} className="shrink-0" />
             </Link>
           </div>
         </nav>
