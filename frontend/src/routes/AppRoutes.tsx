@@ -7,6 +7,7 @@ import { AdminAuditoria } from "../pages/AdminAuditoria";
 import { AdminMetricas } from "../pages/AdminMetricas";
 import { AdminUsuarios } from "../pages/AdminUsuarios";
 import { AdminEspecialidades } from "../pages/AdminEspecialidades";
+import { AnalisisSimilitud } from "../pages/AnalisisSimilitud";
 import { Login } from "../pages/Login";
 import { MesaEntradaDDI } from "../pages/MesaEntradaDDI";
 import { MisArticulos } from "../pages/MisArticulos";
@@ -45,6 +46,13 @@ export function AppRoutes() {
         </Route>
         <Route element={<RoleRoute allowedRoles={["EDITOR", "ADMIN"]} />}>
           <Route path="editor" element={<PanelEditor />} />
+        </Route>
+        <Route
+          element={
+            <RoleRoute allowedRoles={["DDI", "COMITE", "ADMIN"]} requireAuthor />
+          }
+        >
+          <Route path="analisis-similitud" element={<AnalisisSimilitud />} />
         </Route>
         <Route path="notificaciones" element={<Notificaciones />} />
         <Route path="perfil" element={<Perfil />} />

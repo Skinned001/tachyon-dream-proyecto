@@ -4,6 +4,7 @@ import express from "express";
 import path from "node:path";
 import especialidadesRoutes from "./modules/especialidades/especialidades.routes.js";
 import articulosRoutes from "./modules/articulos/articulo.routes.js";
+import aiRoutes from "./modules/ai/ai.routes.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 import bibliotecaRoutes from "./modules/biblioteca/biblioteca.routes.js";
 import libraryResourcesRoutes from "./modules/biblioteca/library-resources.routes.js";
@@ -75,6 +76,7 @@ app.get("/health", (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/ai", aiRoutes);
 app.use("/api/articulos", articulosRoutes);
 app.use("/api/biblioteca", bibliotecaRoutes);
 app.use("/api/library-resources", libraryResourcesRoutes);

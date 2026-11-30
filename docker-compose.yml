@@ -37,8 +37,24 @@ services:
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:8080}
       # Poner COOKIE_SECURE=true cuando se sirva detras de HTTPS en produccion
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      AI_SERVICE_URL: http://ai-service:8000
     volumes:
       - uploads_data:/app/uploads
+
+  ai-service:
+    build:
+      context: ./ai-service
+    container_name: chief-journal-ai
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      PYTHONUNBUFFERED: "1"
+      UPLOADS_DIR: /app/uploads
+      OPEN_WEB_PROVIDER: ${OPEN_WEB_PROVIDER:-disabled}
+    volumes:
+      - ./ai-service:/app
+      - uploads_data:/app/uploads:ro
 
   frontend:
     build:

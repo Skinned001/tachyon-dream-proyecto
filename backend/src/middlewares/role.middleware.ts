@@ -30,3 +30,20 @@ export const requireAuthor = (
 
   next();
 };
+
+export const requireAuthorOrRole = (allowedRoles: RoleName[]) => {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    if (
+      !req.user ||
+      (!req.user.is_author && !allowedRoles.includes(req.user.role))
+    ) {
+      res.status(403).json({
+        success: false,
+        error: 'No tiene permisos para acceder a esta sección',
+      });
+      return;
+    }
+
+    next();
+  };
+};

@@ -29,6 +29,7 @@ export function DashboardLayout({
   const getTitle = () => {
     if (pathname.includes('recursos-biblioteca')) return 'Manuales y Documentos';
     if (pathname.includes('biblioteca')) return 'Biblioteca Virtual';
+    if (pathname.includes('analisis-similitud')) return 'Análisis de similitud';
     if (pathname.includes('articulos')) return 'Mis Manuscritos';
     if (pathname.includes('mesa-entrada')) return 'Mesa de Entrada (DDI)';
     if (pathname.includes('revisiones')) return 'Panel de Revisión';
