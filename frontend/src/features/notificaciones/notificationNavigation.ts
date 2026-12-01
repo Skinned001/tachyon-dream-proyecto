@@ -78,6 +78,15 @@ export function resolveNotificationTarget(
         label: 'Ver publicaciones en Biblioteca',
       };
 
+    case 'SOLICITUD_RESET_PASSWORD':
+      if (role === 'ADMIN') {
+        return {
+          path: '/admin/usuarios',
+          label: 'Restablecer contraseña',
+        };
+      }
+      return { path: '/perfil', label: 'Ir a Mi Perfil' };
+
     default:
       break;
   }

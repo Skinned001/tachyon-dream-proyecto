@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { AuthUser, ApiResponse, LoginResponse } from './auth.dto.js';
 import {
   changePasswordRequestSchema,
+  forgotPasswordRequestSchema,
   loginRequestSchema,
   registerRequestSchema,
 } from './auth.dto.js';
@@ -258,6 +259,37 @@ export class AuthController {
       res.status(200).json({
         success: true,
         data: { message: 'Contraseña actualizada correctamente' },
+      });
+    } catch (error: unknown) {
+      next(error);
+    }
+  };
+
+  forgotPassword = async (
+    req: Request<ParamsDictionary, ApiResponse<{ message: string }>, unknown>,
+    res: Response<ApiResponse<{ message: string }>>,
+    next: NextFunction,
+  ): Promise<void> => {
+    const parsedBody = forgotPasswordRequestSchema.safeParse(req.body);
+    if (!parsedBody.success) {
+      res.status(400).json({
+        success: false,
+        error: 'Ingresá un correo electrónico institucional válido.',
+      });
+      return;
+    }
+
+    try {
+      await this.authService.requestPasswordReset(
+        parsedBody.data.email,
+        parsedBody.data.motivo,
+      );
+      res.status(200).json({
+        success: true,
+        data: {
+          message:
+            'Si el correo está registrado en el sistema, se envió tu solicitud al equipo administrador para restablecer la contraseña.',
+        },
       });
     } catch (error: unknown) {
       next(error);

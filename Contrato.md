@@ -86,6 +86,18 @@ export interface LoginResponse {
   user: AuthUser;
 }
 
+export interface ForgotPasswordRequest {
+  email: string;
+  motivo?: string;
+}
+
+// POST /api/auth/forgot-password — público (rate-limit 5 req / 15 min por IP).
+// Body: ForgotPasswordRequest.
+// Respuesta 200 genérica ({ message }) para evitar enumeración de usuarios.
+// Si el correo corresponde a una cuenta registrada, notifica a todos los ADMIN
+// activos (tipo: 'SOLICITUD_RESET_PASSWORD', referenciaId: user.id) y registra
+// auditoría SOLICITUD_RESET_PASSWORD.
+
 // ----------------------------------------------------------------------------
 // 2. MÓDULO USUARIOS (/api/usuarios)
 // ----------------------------------------------------------------------------

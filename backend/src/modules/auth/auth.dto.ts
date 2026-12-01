@@ -79,6 +79,14 @@ export const changePasswordRequestSchema = z.object({
   newPassword: z.string().min(1),
 });
 
+export const forgotPasswordRequestSchema = z.object({
+  email: z.string().trim().email().transform((email) => email.toLowerCase()),
+  motivo: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.string().trim().max(300).optional(),
+  ),
+});
+
 export const roleNames: readonly RoleName[] = [
   'STAFF',
   'DDI',

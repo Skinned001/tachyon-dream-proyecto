@@ -3,9 +3,12 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  CheckCircle2,
   Eye,
   EyeOff,
+  KeyRound,
   UserPlus,
+  X,
 } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import * as authApi from "../api/auth.api";
@@ -33,6 +36,12 @@ export default function Login() {
   const [error, setError] = useState("");
   const [sessionNotice, setSessionNotice] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetMotivo, setResetMotivo] = useState("");
+  const [isSendingReset, setIsSendingReset] = useState(false);
+  const [resetError, setResetError] = useState("");
+  const [resetSuccess, setResetSuccess] = useState("");
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -54,6 +63,59 @@ export default function Login() {
       // Ignore storage errors
     }
   }, []);
+
+  useEffect(() => {
+    if (!isResetModalOpen) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !isSendingReset) {
+        setIsResetModalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [isResetModalOpen, isSendingReset]);
+
+  const openResetModal = () => {
+    setResetEmail(email.trim());
+    setResetMotivo("");
+    setResetError("");
+    setResetSuccess("");
+    setIsResetModalOpen(true);
+  };
+
+  const closeResetModal = () => {
+    if (isSendingReset) return;
+    setIsResetModalOpen(false);
+  };
+
+  async function submitResetRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setResetError("");
+    setResetSuccess("");
+
+    if (!resetEmail.trim()) {
+      setResetError("Ingresá tu correo institucional para enviar la solicitud.");
+      return;
+    }
+
+    try {
+      setIsSendingReset(true);
+      const confirmation = await authApi.requestPasswordReset(
+        resetEmail,
+        resetMotivo,
+      );
+      setResetSuccess(confirmation);
+      setResetMotivo("");
+    } catch (err) {
+      setResetError(
+        err instanceof Error
+          ? err.message
+          : "No se pudo enviar la solicitud al administrador.",
+      );
+    } finally {
+      setIsSendingReset(false);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -198,12 +260,26 @@ export default function Login() {
               />
             </label>
 
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-[#173d3b]">
-                Contraseña
-              </span>
+            <div className="block">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <label
+                  htmlFor="login-password"
+                  className="text-sm font-semibold text-[#173d3b]"
+                >
+                  Contraseña
+                </label>
+                <button
+                  type="button"
+                  onClick={openResetModal}
+                  disabled={isSubmitting}
+                  className="text-xs font-semibold text-[#087d70] transition hover:text-[#07584f] hover:underline focus:outline-none focus:underline disabled:opacity-60"
+                >
+                  ¿Olvidaste tu contraseña?
+                </button>
+              </div>
               <span className="relative block">
                 <input
+                  id="login-password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   required
@@ -223,7 +299,7 @@ export default function Login() {
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </span>
-            </label>
+            </div>
 
             {error && (
               <div
@@ -263,6 +339,122 @@ export default function Login() {
           </div>
         </div>
       </section>
+
+      {isResetModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#063b3a]/55 p-4 backdrop-blur-[2px]"
+          onClick={closeResetModal}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reset-password-title"
+            onClick={(event) => event.stopPropagation()}
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-[#cfe4dc] bg-[#fcfefd] shadow-[0_24px_65px_rgba(6,59,58,.28)]"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[#e1eee8] bg-[#f4faf7] px-5 py-4">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e7f4ee] text-[#087d70]">
+                  <KeyRound size={18} />
+                </span>
+                <div>
+                  <h3
+                    id="reset-password-title"
+                    className="text-base font-bold text-[#102f2d]"
+                  >
+                    Solicitar restablecimiento de contraseña
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[#526e68]">
+                    Enviaremos un aviso al Administrador para que genere una clave temporal.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={closeResetModal}
+                disabled={isSendingReset}
+                aria-label="Cerrar ventana"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#526e68] transition hover:bg-[#e7f4ee] hover:text-[#102f2d]"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={submitResetRequest} className="space-y-4 p-5">
+              {resetSuccess ? (
+                <div
+                  role="status"
+                  className="flex items-start gap-3 rounded-xl border border-[#bfe2d5] bg-[#edf8f3] p-4 text-sm text-[#07584f]"
+                >
+                  <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-[#087d70]" />
+                  <p className="leading-relaxed font-medium">{resetSuccess}</p>
+                </div>
+              ) : (
+                <>
+                  <label className="block">
+                    <span className="mb-1.5 block text-sm font-semibold text-[#173d3b]">
+                      Correo institucional
+                    </span>
+                    <input
+                      type="email"
+                      required
+                      disabled={isSendingReset}
+                      value={resetEmail}
+                      onChange={(event) => setResetEmail(event.target.value)}
+                      placeholder="usuario@hief.gob.ar"
+                      className="h-11 w-full rounded-xl border border-[#b9d8ca] bg-white px-3.5 text-sm text-[#102f2d] outline-none transition focus:border-[#087d70] focus:ring-4 focus:ring-[#bce8d8]/70"
+                    />
+                  </label>
+
+                  <label className="block">
+                    <span className="mb-1.5 block text-sm font-semibold text-[#173d3b]">
+                      Observación adicional (opcional)
+                    </span>
+                    <textarea
+                      rows={2}
+                      maxLength={300}
+                      disabled={isSendingReset}
+                      value={resetMotivo}
+                      onChange={(event) => setResetMotivo(event.target.value)}
+                      placeholder="Ej.: Bloqueo por intentos o cambio de equipo"
+                      className="w-full rounded-xl border border-[#b9d8ca] bg-white px-3.5 py-2.5 text-sm text-[#102f2d] outline-none transition focus:border-[#087d70] focus:ring-4 focus:ring-[#bce8d8]/70"
+                    />
+                  </label>
+
+                  {resetError && (
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm font-medium text-rose-800"
+                    >
+                      {resetError}
+                    </div>
+                  )}
+                </>
+              )}
+
+              <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={closeResetModal}
+                  disabled={isSendingReset}
+                  className="h-10 rounded-xl border border-[#cfe4dc] bg-white px-4 text-sm font-semibold text-[#385f56] transition hover:bg-[#f4faf7] disabled:opacity-60"
+                >
+                  {resetSuccess ? "Cerrar" : "Cancelar"}
+                </button>
+                {!resetSuccess && (
+                  <button
+                    type="submit"
+                    disabled={isSendingReset}
+                    className="h-10 rounded-xl bg-[#087d70] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#07584f] disabled:cursor-not-allowed disabled:opacity-70"
+                  >
+                    {isSendingReset ? "Enviando..." : "Enviar solicitud al Admin"}
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

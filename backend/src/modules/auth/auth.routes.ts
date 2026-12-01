@@ -19,8 +19,15 @@ const registerRateLimiter = createRateLimiter({
   message: 'Demasiadas solicitudes de registro desde esta red. Espere unos minutos e intente nuevamente.',
 });
 
+const forgotPasswordRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 5,
+  message: 'Demasiadas solicitudes de restablecimiento desde esta red. Espere unos minutos e intente nuevamente.',
+});
+
 router.post('/register', registerRateLimiter, uploadCredential.single('credencial'), authController.register);
 router.post('/login', loginRateLimiter, authController.login);
+router.post('/forgot-password', forgotPasswordRateLimiter, authController.forgotPassword);
 router.post('/logout', authController.logout);
 router.get('/me', authenticateJWT, authController.me);
 router.get('/verify', authenticateJWT, authController.verify);
