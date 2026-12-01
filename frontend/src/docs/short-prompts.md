@@ -9246,3 +9246,9 @@ bien otra cosa que quiero que arregles es el nombre de los contenederos  ✔ Con
  ✔ Container chief-journal-frontend        Started                               10.6s
  ✔ Container hief-journal-db   
 como puedes ver unicamente el ultimo esta bien los otros tiene el mismo problema de chief
+
+# Prompt 122
+bien hay una cosa que puede intentar hacer y es si pueds hacer mas chico el coso de arriba no me acuerdo como se llama en donde se encuentra el nombre de la seccion y el tambien poder acceder al pefil ya que este header tiene un boton para redirigirte al el como funcione pero no se puede ver de forma vertical tambien otra solucion seria que si esta en verticar dejarle el iconito que tiene y asi al darle click te rediriga a la seccion de ayudas
+
+# Prompt 123
+bien hay una cosa que puede intentar hacer y es si pueds hacer mas chico el coso de arriba no me acuerdo como se llama en donde se encuentra el nombre de la seccion y el tambien poder acceder al pefil ya que este header tiene un boton para redirigirte al el como funcione pero no se puede ver de forma vertical tambien otra solucion seria que si esta en verticar dejarle el iconito que tiene y asi al darle click te rediriga a la seccion de ayudas

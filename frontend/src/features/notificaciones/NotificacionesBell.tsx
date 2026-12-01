@@ -246,7 +246,7 @@ export function NotificacionesBell() {
         aria-label="Notificaciones"
         className={
           isMobileViewport
-            ? 'fixed inset-x-3 top-[82px] z-[75] flex max-h-[min(34rem,calc(100dvh-6rem))] flex-col overflow-hidden rounded-2xl border border-[#cfe4dc] bg-[#fcfefd] shadow-[0_20px_55px_rgba(23,61,59,.24)] ring-1 ring-[#087d70]/15'
+            ? 'fixed inset-x-3 top-[66px] z-[75] flex max-h-[min(34rem,calc(100dvh-5rem))] flex-col overflow-hidden rounded-2xl border border-[#cfe4dc] bg-[#fcfefd] shadow-[0_20px_55px_rgba(23,61,59,.24)] ring-1 ring-[#087d70]/15'
             : 'absolute right-0 top-full z-[60] mt-3 flex max-h-[min(34rem,calc(100dvh-6rem))] w-[360px] flex-col overflow-hidden rounded-2xl border border-[#cfe4dc] bg-[#fcfefd] shadow-[0_16px_50px_rgba(23,61,59,.18)]'
         }
       >
@@ -409,7 +409,7 @@ export function NotificacionesBell() {
         }
         aria-haspopup="dialog"
         aria-expanded={isOpen}
-        className="relative flex h-10 w-10 items-center justify-center rounded-full text-[#385f56] transition-colors hover:bg-[#e7f4ee] hover:text-[#07584f] focus:outline-none focus:ring-2 focus:ring-[#78bda5]"
+        className="relative flex h-9 w-9 items-center justify-center rounded-full text-[#385f56] transition-colors hover:bg-[#e7f4ee] hover:text-[#07584f] focus:outline-none focus:ring-2 focus:ring-[#78bda5] sm:h-10 sm:w-10"
       >
         <Bell size={19} strokeWidth={1.8} />
         {noLeidasCount > 0 && (

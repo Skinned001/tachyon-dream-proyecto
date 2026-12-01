@@ -90,21 +90,22 @@ export function DashboardLayout({
         }`}
       >
         {pathname !== '/perfil' && (
-          <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-[#cfe4dc] bg-white/95 px-5 pl-[72px] shadow-[0_1px_8px_rgba(6,59,58,.04)] backdrop-blur md:px-9 md:pl-9">
+          <header className="sticky top-0 z-20 flex h-[60px] items-center justify-between gap-2 border-b border-[#cfe4dc] bg-white/95 px-3.5 pl-[64px] shadow-[0_1px_8px_rgba(6,59,58,.04)] backdrop-blur md:h-[70px] md:px-9 md:pl-9">
             <div className="min-w-0">
-              <h1 className="truncate text-lg font-bold tracking-[-.02em] text-[#102f2d] sm:text-xl">
+              <h1 className="truncate text-[15px] font-bold tracking-[-.02em] text-[#102f2d] sm:text-lg md:text-xl">
                 {getTitle()}
               </h1>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
               <Link
                 to="/ayuda"
                 title="Guía de Uso"
-                className="hidden h-10 items-center gap-1.5 rounded-xl border border-[#cfe4dc] bg-[#f7fbf9] px-3.5 text-sm font-medium text-[#173d3b] transition hover:border-[#82c4a9] hover:bg-[#e7f4ee] hover:text-[#07584f] sm:inline-flex"
+                aria-label="Guía de Uso"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#cfe4dc] bg-[#f7fbf9] text-sm font-medium text-[#173d3b] transition hover:border-[#82c4a9] hover:bg-[#e7f4ee] hover:text-[#07584f] sm:h-10 sm:w-auto sm:gap-1.5 sm:px-3.5"
               >
                 <HelpCircle size={17} />
-                <span>Ayuda</span>
+                <span className="hidden sm:inline">Ayuda</span>
               </Link>
 
               {user && <NotificacionesBell />}
@@ -115,9 +116,10 @@ export function DashboardLayout({
                   onClick={() => setIsProfileMenuOpen((isOpen) => !isOpen)}
                   aria-haspopup="menu"
                   aria-expanded={isProfileMenuOpen}
-                  className="flex items-center gap-2.5 rounded-xl border border-transparent px-2.5 py-1.5 transition hover:border-[#cfe4dc] hover:bg-[#f4faf7]"
+                  aria-label="Menú de perfil"
+                  className="flex items-center gap-1 rounded-xl border border-transparent px-1.5 py-1 transition hover:border-[#cfe4dc] hover:bg-[#f4faf7] sm:gap-2.5 sm:px-2.5 sm:py-1.5"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#d4f2e6] text-xs font-bold text-[#07584f] ring-1 ring-[#9bcfbb]">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#d4f2e6] text-xs font-bold text-[#07584f] ring-1 ring-[#9bcfbb] sm:h-9 sm:w-9">
                     {profileImageUrl && !profileImageError ? (
                       <img
                         src={profileImageUrl}

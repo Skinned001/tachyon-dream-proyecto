@@ -175,7 +175,7 @@ export function Sidebar({
         type="button"
         onClick={() => setMobileOpen(!mobileOpen)}
         aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
-        className="fixed left-4 top-4 z-50 flex h-11 w-11 items-center justify-center rounded-xl border border-[#b9d8ca] bg-white text-[#063b3a] shadow-sm md:hidden"
+        className="fixed left-3.5 top-2.5 z-50 flex h-10 w-10 items-center justify-center rounded-xl border border-[#b9d8ca] bg-white text-[#063b3a] shadow-sm md:hidden"
       >
         {mobileOpen ? <X size={20} /> : <Menu size={20} />}
       </button>
