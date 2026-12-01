@@ -1,6 +1,6 @@
-import { Bell, CheckCheck, Loader2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { ArrowUpRight, Bell, CheckCheck, Loader2, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   getNotificaciones,
   markAllAsRead,
@@ -10,12 +10,14 @@ import {
 } from '../../api/notificaciones.api';
 import { useAuth } from '../../context/AuthContext';
 import { formatDateTime } from '../../utils/formatDate';
+import { resolveNotificationTarget } from './notificationNavigation';
 
 const getErrorMessage = (error: unknown, fallback: string): string =>
   error instanceof Error ? error.message : fallback;
 
 export function NotificacionesBell() {
   const { user, updateUser } = useAuth();
+  const navigate = useNavigate();
   const [notificaciones, setNotificaciones] = useState<Notificacion[]>([]);
   const [noLeidasCount, setNoLeidasCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -31,7 +33,7 @@ export function NotificacionesBell() {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const userId = user?.id;
 
-  useEffect(() => {
+  const loadNotificaciones = useCallback(async () => {
     if (userId === undefined) {
       setNotificaciones([]);
       setNoLeidasCount(0);
@@ -39,42 +41,41 @@ export function NotificacionesBell() {
       return;
     }
 
-    let isCurrent = true;
-    const fetchNotificaciones = async () => {
-      try {
-        const result = await getNotificaciones();
-        if (isCurrent) {
-          setNotificaciones(result.notificaciones);
-          setNoLeidasCount(result.noLeidasCount);
-          setError('');
-        }
-      } catch (requestError: unknown) {
-        if (isCurrent) {
-          setError(
-            getErrorMessage(
-              requestError,
-              'No se pudieron cargar las notificaciones.',
-            ),
-          );
-        }
-      } finally {
-        if (isCurrent) {
-          setIsLoading(false);
-        }
-      }
-    };
+    try {
+      const result = await getNotificaciones();
+      setNotificaciones(result.notificaciones);
+      setNoLeidasCount(result.noLeidasCount);
+      setError('');
+    } catch (requestError: unknown) {
+      setError(
+        getErrorMessage(
+          requestError,
+          'No se pudieron cargar las notificaciones.',
+        ),
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [userId]);
 
+  useEffect(() => {
     setIsLoading(true);
-    void fetchNotificaciones();
+    void loadNotificaciones();
+
     const intervalId = window.setInterval(() => {
-      void fetchNotificaciones();
+      void loadNotificaciones();
     }, 60_000);
 
-    return () => {
-      isCurrent = false;
-      window.clearInterval(intervalId);
+    const handleSync = () => {
+      void loadNotificaciones();
     };
-  }, [userId]);
+    window.addEventListener('notifications-updated', handleSync);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('notifications-updated', handleSync);
+    };
+  }, [loadNotificaciones]);
 
   useEffect(() => {
     setRecibirNotificaciones(user?.recibirNotificaciones ?? true);
@@ -112,25 +113,33 @@ export function NotificacionesBell() {
 
   if (!user) return null;
 
-  const handleMarkAsRead = async (notification: Notificacion) => {
-    if (notification.read) return;
+  const handleNotificationClick = async (notification: Notificacion) => {
+    if (!notification.read) {
+      try {
+        await markAsRead(notification.id);
+        setNotificaciones((current) =>
+          current.map((item) =>
+            item.id === notification.id ? { ...item, read: true } : item,
+          ),
+        );
+        setNoLeidasCount((current) => Math.max(0, current - 1));
+        window.dispatchEvent(new Event('notifications-updated'));
+      } catch (requestError: unknown) {
+        setError(
+          getErrorMessage(
+            requestError,
+            'No se pudo marcar la notificación como leída.',
+          ),
+        );
+      }
+    }
 
-    try {
-      await markAsRead(notification.id);
-      setNotificaciones((current) =>
-        current.map((item) =>
-          item.id === notification.id ? { ...item, read: true } : item,
-        ),
-      );
-      setNoLeidasCount((current) => Math.max(0, current - 1));
-      window.dispatchEvent(new Event('notifications-updated'));
-    } catch (requestError: unknown) {
-      setError(
-        getErrorMessage(
-          requestError,
-          'No se pudo marcar la notificación como leída.',
-        ),
-      );
+    const target = resolveNotificationTarget(notification, user);
+    setIsOpen(false);
+    if (target) {
+      navigate(target.path);
+    } else {
+      navigate('/notificaciones');
     }
   };
 
@@ -214,11 +223,18 @@ export function NotificacionesBell() {
         <section
           role="dialog"
           aria-label="Notificaciones"
-          className="absolute right-0 top-full z-[60] mt-3 flex max-h-[min(34rem,calc(100dvh-6rem))] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[#cfe4dc] bg-[#fcfefd] shadow-[0_16px_50px_rgba(23,61,59,.18)] sm:w-[360px]"
+          className="fixed inset-x-3 top-16 z-[60] flex max-h-[calc(100dvh-5rem)] flex-col overflow-hidden rounded-2xl border border-[#cfe4dc] bg-[#fcfefd] shadow-[0_18px_55px_rgba(23,61,59,.22)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3 sm:max-h-[min(34rem,calc(100dvh-6rem))] sm:w-[390px]"
         >
-          <header className="flex items-center justify-between gap-2 border-b border-[#e1eee8] px-4 py-3.5">
-            <h2 className="text-sm font-bold text-[#173d3b]">Notificaciones</h2>
+          <header className="flex items-center justify-between gap-2 border-b border-[#e1eee8] bg-[#f4faf7] px-4 py-3.5">
             <div className="flex items-center gap-2">
+              <h2 className="text-sm font-bold text-[#173d3b]">Notificaciones</h2>
+              {noLeidasCount > 0 && (
+                <span className="rounded-full bg-[#087d70] px-2 py-0.5 text-[10px] font-bold text-white">
+                  {noLeidasCount}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5">
               {noLeidasCount > 0 && (
                 <button
                   type="button"
@@ -227,7 +243,7 @@ export function NotificacionesBell() {
                   className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#087d70] transition-colors hover:bg-[#e7f4ee] disabled:opacity-60"
                 >
                   <CheckCheck size={14} />
-                  Leídas
+                  <span className="hidden xs:inline sm:inline">Leídas</span>
                 </button>
               )}
               <Link
@@ -237,6 +253,14 @@ export function NotificacionesBell() {
               >
                 Ver todas
               </Link>
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                aria-label="Cerrar panel de notificaciones"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-[#526e68] transition-colors hover:bg-[#e7f4ee] hover:text-[#173d3b] sm:hidden"
+              >
+                <X size={16} />
+              </button>
             </div>
           </header>
 
@@ -249,7 +273,7 @@ export function NotificacionesBell() {
             </p>
           )}
 
-          <div className="min-h-24 flex-1 overflow-y-auto">
+          <div className="min-h-24 flex-1 overflow-y-auto overscroll-contain">
             {isLoading ? (
               <div
                 className="flex justify-center p-8"
@@ -259,46 +283,56 @@ export function NotificacionesBell() {
                 <Loader2 className="h-6 w-6 animate-spin text-[#087d70]" />
               </div>
             ) : error && notificaciones.length === 0 ? null : notificaciones.length === 0 ? (
-              <p className="px-5 py-8 text-center text-sm text-[#668079]">
+              <p className="px-5 py-10 text-center text-sm text-[#668079]">
                 No tenés notificaciones por el momento.
               </p>
             ) : (
-              notificaciones.map((notification) => (
-                <button
-                  key={notification.id}
-                  type="button"
-                  onClick={() => void handleMarkAsRead(notification)}
-                  disabled={notification.read}
-                  className={`flex w-full gap-3 border-b border-[#edf3f0] px-4 py-3 text-left transition-colors ${
-                    notification.read
-                      ? 'bg-[#fcfefd]'
-                      : 'bg-[#edf8f3] hover:bg-[#e2f3eb]'
-                  }`}
-                >
-                  <span className="mt-1 flex w-3 shrink-0 justify-center">
-                    {!notification.read && (
-                      <span className="h-2 w-2 rounded-full bg-[#087d70]" />
-                    )}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span
-                      className={`block text-[13px] ${
-                        notification.read
-                          ? 'font-medium text-[#45665f]'
-                          : 'font-bold text-[#173d3b]'
-                      }`}
-                    >
-                      {notification.title}
+              notificaciones.map((notification) => {
+                const target = resolveNotificationTarget(notification, user);
+                return (
+                  <button
+                    key={notification.id}
+                    type="button"
+                    onClick={() => void handleNotificationClick(notification)}
+                    className={`group flex w-full cursor-pointer gap-3 border-b border-[#edf3f0] px-4 py-3.5 text-left transition-colors ${
+                      notification.read
+                        ? 'bg-[#fcfefd] hover:bg-[#f4faf7]'
+                        : 'bg-[#edf8f3] hover:bg-[#e2f3eb]'
+                    }`}
+                  >
+                    <span className="mt-1.5 flex w-2.5 shrink-0 justify-center">
+                      {!notification.read && (
+                        <span className="h-2 w-2 rounded-full bg-[#087d70]" />
+                      )}
                     </span>
-                    <span className="mt-1 block text-xs leading-relaxed text-[#526e68]">
-                      {notification.message}
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className={`block break-words text-[13px] leading-snug ${
+                          notification.read
+                            ? 'font-semibold text-[#385f56]'
+                            : 'font-bold text-[#173d3b]'
+                        }`}
+                      >
+                        {notification.title}
+                      </span>
+                      <span className="mt-1 block break-words text-xs leading-relaxed text-[#526e68]">
+                        {notification.message}
+                      </span>
+                      <span className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] text-[#78918a]">
+                          {formatDateTime(notification.createdAt)}
+                        </span>
+                        {target && (
+                          <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#087d70] group-hover:underline">
+                            {target.label}
+                            <ArrowUpRight size={12} />
+                          </span>
+                        )}
+                      </span>
                     </span>
-                    <span className="mt-1.5 block text-[10px] text-[#78918a]">
-                      {formatDateTime(notification.createdAt)}
-                    </span>
-                  </span>
-                </button>
-              ))
+                  </button>
+                );
+              })
             )}
           </div>
 
