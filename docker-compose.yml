@@ -1,7 +1,7 @@
 services:
   db:
     image: mysql:8.0
-    container_name: chief-journal-db
+    container_name: hief-journal-db
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: chief_journal
