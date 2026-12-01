@@ -154,5 +154,5 @@ Cuando un `AUTOR` sube un manuscrito, es obligatorio seleccionar una convocatori
 *   **Formato JSON estándar:** 
     *   Éxito: `{ "success": true, "data": <payload> }`
     *   Error: `{ "success": false, "error": "Mensaje legible" }`
-*   **Seguridad:** Autenticación mediante cookie `HttpOnly` `token` (con soporte de Bearer Token JWT en cabecera `Authorization`). Contraseñas protegidas con `bcrypt`. Límite de 10 intentos fallidos con bloqueo temporal de 30 minutos.
+*   **Seguridad:** Autenticación mediante cookie `HttpOnly` `token` (con soporte de Bearer Token JWT en cabecera `Authorization`). Contraseñas protegidas con `bcrypt`. Límite de 10 intentos fallidos con bloqueo temporal de 30 minutos, rate limiting por IP en endpoints sensibles y cabeceras HTTP defensivas en Express y Nginx (ver [`Seguridad_OWASP.md`](./Seguridad_OWASP.md)).
 *   **Manejo de Archivos:** Middleware `multer` para validación estricta de formato y tamaño (manuscritos PDF hasta 10 MB en almacenamiento privado, manuales de biblioteca PDF hasta 20 MB y ediciones completas de la Revista Oficial hasta 50 MB).
