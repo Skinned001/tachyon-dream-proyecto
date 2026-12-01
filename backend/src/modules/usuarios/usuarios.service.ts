@@ -4,6 +4,7 @@ import { Op, type Transaction } from 'sequelize';
 import { sequelize } from '../../config/database.js';
 import type { ApprovalEmailRecipient } from '../../config/email.js';
 import { Especialidad } from '../especialidades/Especialidad.model.js';
+import { Convocatoria } from '../editorial/Convocatoria.model.js';
 import { Notificacion } from '../notificaciones/Notificacion.model.js';
 import { isRoleName, type RoleName } from '../auth/auth.dto.js';
 import { Rol } from './Rol.model.js';
@@ -21,8 +22,13 @@ export interface UsuarioDTO {
   is_author: boolean;
   is_guest: boolean;
   specialtyId: number | null;
+  convocatoriaId: number | null;
+  convocatoriaTitle: string | null;
+  registration_comments: string | null;
+  hasCredential: boolean;
   must_change_password: boolean;
   active: boolean;
+  createdAt: string | null;
   approvedAt: string | null;
 }
 
@@ -34,6 +40,8 @@ export interface UsuarioPendienteDTO {
   email: string;
   comentarios?: string;
   credencialUrl?: string;
+  convocatoriaId?: number | null;
+  convocatoriaTitle?: string | null;
   createdAt: string;
 }
 
@@ -100,8 +108,13 @@ const toUsuarioDTO = (usuario: Usuario, roleName: string): UsuarioDTO => {
     is_author: usuario.is_author,
     is_guest: usuario.is_guest,
     specialtyId: usuario.specialtyId,
+    convocatoriaId: usuario.convocatoriaId ?? null,
+    convocatoriaTitle: usuario.convocatoria?.title ?? null,
+    registration_comments: usuario.registration_comments ?? null,
+    hasCredential: Boolean(usuario.credential_filename),
     must_change_password: usuario.must_change_password,
     active: usuario.active,
+    createdAt: toIsoDateOrNull(usuario.createdAt),
     approvedAt: toIsoDateOrNull(usuario.approvedAt),
   };
 };
@@ -148,6 +161,8 @@ const toUsuarioPendienteDTO = (usuario: Usuario): UsuarioPendienteDTO => ({
   ...(usuario.credential_filename
     ? { credencialUrl: `/api/usuarios/${usuario.id}/credencial` }
     : {}),
+  convocatoriaId: usuario.convocatoriaId ?? null,
+  convocatoriaTitle: usuario.convocatoria?.title ?? null,
   createdAt: toIsoDateOrNull(usuario.createdAt) ?? new Date(0).toISOString(),
 });
 
@@ -220,7 +235,15 @@ export class UsuariosService {
   async findAll(): Promise<UsuarioDTO[]> {
     const usuarios = await Usuario.findAll({
       attributes: { exclude: ['password'] },
-      include: [{ model: Rol, as: 'role', attributes: ['id', 'name'] }],
+      include: [
+        { model: Rol, as: 'role', attributes: ['id', 'name'] },
+        {
+          model: Convocatoria,
+          as: 'convocatoria',
+          attributes: ['id', 'title'],
+          required: false,
+        },
+      ],
       order: [['id', 'ASC']],
     });
 
@@ -249,7 +272,16 @@ export class UsuariosService {
         'email',
         'registration_comments',
         'credential_filename',
+        'convocatoriaId',
         'createdAt',
+      ],
+      include: [
+        {
+          model: Convocatoria,
+          as: 'convocatoria',
+          attributes: ['id', 'title'],
+          required: false,
+        },
       ],
       order: [['createdAt', 'ASC']],
     });
@@ -269,9 +301,19 @@ export class UsuariosService {
 
   async approvePendingRegistration(
     id: number,
+    convocatoriaId?: number | null,
   ): Promise<ApprovalEmailRecipient> {
     return sequelize.transaction(async (transaction) => {
       const usuario = await findPendingUsuarioOrThrow(id, transaction);
+      if (convocatoriaId !== undefined) {
+        if (convocatoriaId !== null) {
+          const conv = await Convocatoria.findByPk(convocatoriaId, { transaction });
+          if (!conv) {
+            throw new UsuariosError(400, 'La convocatoria seleccionada no existe');
+          }
+        }
+        usuario.convocatoriaId = convocatoriaId;
+      }
       usuario.active = true;
       usuario.approvedAt = new Date();
       await usuario.save({ transaction });

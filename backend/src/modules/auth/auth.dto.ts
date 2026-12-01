@@ -15,6 +15,7 @@ export interface RegisterRequest {
   last_name: string;
   dni: string;
   specialtyId?: number | null;
+  convocatoriaId?: number | null;
   comentarios?: string;
 }
 
@@ -61,6 +62,14 @@ export const registerRequestSchema = z.object({
   last_name: z.string().trim().min(1).max(255),
   dni: z.string().trim().min(1).max(255),
   specialtyId: z.preprocess(
+    (value) => {
+      if (value === '' || value === undefined) return undefined;
+      if (typeof value === 'string') return Number(value);
+      return value;
+    },
+    z.number().int().positive().nullable().optional(),
+  ),
+  convocatoriaId: z.preprocess(
     (value) => {
       if (value === '' || value === undefined) return undefined;
       if (typeof value === 'string') return Number(value);

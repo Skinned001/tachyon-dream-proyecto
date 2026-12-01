@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   AlertCircle,
+  CalendarDays,
   CheckCircle,
   FileText,
   Loader2,
@@ -9,6 +10,10 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
+import {
+  getConvocatoriasGestion,
+  type Convocatoria,
+} from '../api/convocatorias.api';
 import {
   aprobarUsuario,
   getCredencialUrl,
@@ -35,12 +40,26 @@ export const PanelUsuarios = ({
   const [isWarning, setIsWarning] = useState(false);
   const [processingId, setProcessingId] = useState<number | null>(null);
   const [confirmingRejectId, setConfirmingRejectId] = useState<number | null>(null);
+  const [convocatorias, setConvocatorias] = useState<Convocatoria[]>([]);
+  const [selectedConvocatoriaByUser, setSelectedConvocatoriaByUser] = useState<
+    Record<number, string>
+  >({});
 
   const cargarUsuarios = async () => {
     setLoading(true);
     setError('');
     try {
-      setUsuarios(await getUsuariosPendientes());
+      const [pendientes, convs] = await Promise.all([
+        getUsuariosPendientes(),
+        getConvocatoriasGestion().catch(() => [] as Convocatoria[]),
+      ]);
+      setUsuarios(pendientes);
+      setConvocatorias(convs);
+      const initialMap: Record<number, string> = {};
+      for (const item of pendientes) {
+        initialMap[item.id] = item.convocatoriaId ? String(item.convocatoriaId) : '';
+      }
+      setSelectedConvocatoriaByUser(initialMap);
     } catch (requestError: unknown) {
       setError(
         requestError instanceof Error
@@ -65,7 +84,9 @@ export const PanelUsuarios = ({
     setError('');
     setFeedback('');
     try {
-      const result = await aprobarUsuario(id);
+      const rawConv = selectedConvocatoriaByUser[id] ?? '';
+      const convocatoriaId = rawConv ? Number(rawConv) : null;
+      const result = await aprobarUsuario(id, convocatoriaId);
       setUsuarios((current) => current.filter((usuario) => usuario.id !== id));
       setIsWarning(Boolean(result.warning));
       setFeedback(result.warning ?? 'Usuario aprobado y correo enviado.');
@@ -208,6 +229,35 @@ export const PanelUsuarios = ({
                         Registrado el:{' '}
                         {new Date(usuario.createdAt).toLocaleDateString('es-AR')}
                       </span>
+                    </div>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#bfe2d5] bg-[#e7f4ee] px-2.5 py-0.5 text-[11px] font-semibold text-[#07584f]">
+                        <CalendarDays size={12} />
+                        {usuario.convocatoriaTitle
+                          ? `Postulado por: ${usuario.convocatoriaTitle}`
+                          : 'Registro general'}
+                      </span>
+                      {convocatorias.length > 0 && (
+                        <select
+                          aria-label={`Convocatoria de aceptación para ${usuario.nombre} ${usuario.apellido}`}
+                          disabled={processingId !== null}
+                          value={selectedConvocatoriaByUser[usuario.id] ?? ''}
+                          onChange={(event) =>
+                            setSelectedConvocatoriaByUser((prev) => ({
+                              ...prev,
+                              [usuario.id]: event.target.value,
+                            }))
+                          }
+                          className="h-8 rounded-lg border border-[#cfe4dc] bg-white px-2.5 text-xs text-[#173d3b] outline-none focus:border-[#087d70]"
+                        >
+                          <option value="">Sin convocatoria asociada</option>
+                          {convocatorias.map((conv) => (
+                            <option key={conv.id} value={conv.id}>
+                              Aceptar en: {conv.title}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </div>
                     {usuario.comentarios && (
                       <div className="mt-3 flex items-start gap-2 rounded-lg bg-[#f0f6f3] p-3 text-xs text-[#244f47]">

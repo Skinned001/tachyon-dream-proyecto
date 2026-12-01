@@ -77,6 +77,17 @@ export const setupAssociations = (): void => {
   Especialidad.hasMany(Usuario, { foreignKey: 'specialtyId', as: 'users' });
   Usuario.belongsTo(Especialidad, { foreignKey: 'specialtyId', as: 'specialty' });
 
+  Convocatoria.hasMany(Usuario, {
+    foreignKey: 'convocatoriaId',
+    as: 'registeredUsers',
+    onDelete: 'SET NULL',
+  });
+  Usuario.belongsTo(Convocatoria, {
+    foreignKey: 'convocatoriaId',
+    as: 'convocatoria',
+    onDelete: 'SET NULL',
+  });
+
   Usuario.hasMany(Articulo, { foreignKey: 'responsibleId', as: 'responsibleArticles' });
   Articulo.belongsTo(Usuario, { foreignKey: 'responsibleId', as: 'responsible' });
 

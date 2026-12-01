@@ -8,6 +8,7 @@ import {
   Sequelize,
 } from 'sequelize';
 import type { Rol } from './Rol.model.js';
+import type { Convocatoria } from '../editorial/Convocatoria.model.js';
 
 export class Usuario extends Model<InferAttributes<Usuario>, InferCreationAttributes<Usuario>> {
   declare id: CreationOptional<number>;
@@ -28,10 +29,12 @@ export class Usuario extends Model<InferAttributes<Usuario>, InferCreationAttrib
   declare approvedAt: CreationOptional<Date | null>;
   declare roleId: number;
   declare specialtyId: number | null;
+  declare convocatoriaId: CreationOptional<number | null>;
   declare must_change_password: CreationOptional<boolean>;
   declare failed_login_attempts: CreationOptional<number>;
   declare locked_until: CreationOptional<Date | null>;
   declare role?: NonAttribute<Rol>;
+  declare convocatoria?: NonAttribute<Convocatoria | null>;
 }
 
 export const initializeUsuarioModel = (sequelize: Sequelize): void => {
@@ -64,6 +67,12 @@ export const initializeUsuarioModel = (sequelize: Sequelize): void => {
       },
       roleId: { type: DataTypes.INTEGER, allowNull: false },
       specialtyId: { type: DataTypes.INTEGER, allowNull: true },
+      convocatoriaId: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        defaultValue: null,
+        field: 'convocatoria_id',
+      },
       must_change_password: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
       failed_login_attempts: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       locked_until: { type: DataTypes.DATE, allowNull: true, defaultValue: null },

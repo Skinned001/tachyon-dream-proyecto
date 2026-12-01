@@ -2,22 +2,30 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Ban,
+  CalendarDays,
   Check,
   CheckCircle,
   ChevronDown,
   ChevronUp,
   Copy,
   Edit,
+  Eye,
+  FileText,
+  IdCard,
   Key,
   Loader2,
+  Mail,
+  MessageSquare,
   MoreVertical,
   Plus,
   Search,
+  Stethoscope,
   UserCheck,
 } from 'lucide-react';
 import {
   createUsuario,
   deleteUsuario,
+  getCredencialUrl,
   getUsuarios,
   resetPassword,
   updateUsuario,
@@ -76,6 +84,7 @@ export const AdminUsuarios = () => {
   const [busyUserId, setBusyUserId] = useState<number | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUserId, setEditingUserId] = useState<number | null>(null);
+  const [detailUser, setDetailUser] = useState<User | null>(null);
   const [showPermissions, setShowPermissions] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [modalError, setModalError] = useState('');
@@ -604,17 +613,33 @@ export const AdminUsuarios = () => {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-col items-start gap-1.5">
-                          <span className="rounded-full border border-green-200 bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">
-                            {usuario.role}
-                          </span>
-                          {usuario.is_author && (
-                            <span className="rounded-full border border-blue-200 bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
-                              AUTOR
+                          {usuario.role === 'STAFF' && usuario.is_guest ? (
+                            <span className="rounded-full border border-[#bfe2d5] bg-[#e7f4ee] px-2.5 py-0.5 text-xs font-semibold text-[#07584f]">
+                              AUTOR INVITADO
                             </span>
+                          ) : (
+                            <>
+                              <span className="rounded-full border border-green-200 bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">
+                                {usuario.role}
+                              </span>
+                              {usuario.is_author && (
+                                <span className="rounded-full border border-blue-200 bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
+                                  AUTOR
+                                </span>
+                              )}
+                              {usuario.is_guest && (
+                                <span className="rounded-full border border-gray-200 bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-700">
+                                  INVITADO
+                                </span>
+                              )}
+                            </>
                           )}
-                          {usuario.is_guest && (
-                            <span className="rounded-full border border-gray-200 bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-700">
-                              INVITADO
+                          {usuario.convocatoriaTitle && (
+                            <span
+                              className="max-w-[200px] truncate text-[11px] font-medium text-[#526e68]"
+                              title={`Aceptado en: ${usuario.convocatoriaTitle}`}
+                            >
+                              Conv.: {usuario.convocatoriaTitle}
                             </span>
                           )}
                         </div>
@@ -638,9 +663,18 @@ export const AdminUsuarios = () => {
                       </td>
                       <td className="relative px-4 py-3 text-right">
                         <div
-                          className="relative inline-block"
+                          className="relative inline-flex items-center gap-1.5"
                           ref={openMenuId === usuario.id ? menuRef : null}
                         >
+                          <button
+                            type="button"
+                            onClick={() => setDetailUser(usuario)}
+                            aria-label={`Ver detalles de ${usuario.first_name} ${usuario.last_name}`}
+                            title="Ver detalles del usuario"
+                            className="rounded-md border border-[#cfe4dc] bg-white p-1.5 text-[#385f56] transition-colors hover:bg-[#e6f5ee] hover:text-[#07584f] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#087d70]"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </button>
                           {isPendingApproval ? (
                             <button
                               type="button"
@@ -1126,6 +1160,160 @@ export const AdminUsuarios = () => {
               </Button>
             </div>
           </form>
+        )}
+      </Modal>
+
+      <Modal
+        isOpen={detailUser !== null}
+        onClose={() => setDetailUser(null)}
+        title="Detalles del Usuario"
+      >
+        {detailUser && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[#cfe4dc] bg-[#f4faf7] p-4">
+              {detailUser.profile_image ? (
+                <img
+                  src={getProfileImageUrl(detailUser.profile_image) ?? ''}
+                  alt={`${detailUser.first_name} ${detailUser.last_name}`}
+                  crossOrigin="anonymous"
+                  className="h-14 w-14 rounded-2xl border-2 border-white object-cover shadow-sm"
+                />
+              ) : (
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#087d70] text-lg font-bold text-white shadow-sm">
+                  {detailUser.first_name?.charAt(0)}
+                  {detailUser.last_name?.charAt(0)}
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <h4 className="text-base font-bold text-[#173d3b]">
+                  {detailUser.first_name} {detailUser.last_name}
+                </h4>
+                <p className="text-xs font-medium text-[#526e68]">
+                  @{detailUser.username}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  {detailUser.role === 'STAFF' && detailUser.is_guest ? (
+                    <span className="rounded-full border border-[#bfe2d5] bg-[#e7f4ee] px-2.5 py-0.5 text-[11px] font-semibold text-[#07584f]">
+                      AUTOR INVITADO
+                    </span>
+                  ) : (
+                    <span className="rounded-full border border-[#bfe2d5] bg-[#e7f4ee] px-2.5 py-0.5 text-[11px] font-semibold text-[#07584f]">
+                      {detailUser.role}
+                    </span>
+                  )}
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      detailUser.active
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {detailUser.active ? 'Cuenta habilitada' : 'Inactiva / Pendiente'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#bfe2d5] bg-[#edf8f3] p-4">
+              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#087d70]">
+                <CalendarDays className="h-3.5 w-3.5" />
+                Convocatoria de ingreso / aceptación
+              </p>
+              <p className="mt-1 text-sm font-semibold text-[#173d3b]">
+                {detailUser.convocatoriaTitle ??
+                  (detailUser.is_guest
+                    ? 'Registro general (sin convocatoria específica asignada)'
+                    : 'Alta administrativa / Personal institucional')}
+              </p>
+            </div>
+
+            <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+              <div className="rounded-xl border border-[#e1eee8] bg-[#f8fcfa] p-3">
+                <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#52766d]">
+                  <Mail className="h-3.5 w-3.5" />
+                  Correo electrónico
+                </dt>
+                <dd className="mt-1 break-all font-medium text-[#173d3b]">
+                  {detailUser.email}
+                </dd>
+              </div>
+              <div className="rounded-xl border border-[#e1eee8] bg-[#f8fcfa] p-3">
+                <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#52766d]">
+                  <IdCard className="h-3.5 w-3.5" />
+                  DNI
+                </dt>
+                <dd className="mt-1 font-medium text-[#173d3b]">
+                  {detailUser.dni || 'No registrado'}
+                </dd>
+              </div>
+              <div className="rounded-xl border border-[#e1eee8] bg-[#f8fcfa] p-3">
+                <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#52766d]">
+                  <Stethoscope className="h-3.5 w-3.5" />
+                  Especialidad
+                </dt>
+                <dd className="mt-1 font-medium text-[#173d3b]">
+                  {especialidades.find((e) => e.id === detailUser.specialtyId)?.name ??
+                    'No asignada'}
+                </dd>
+              </div>
+              <div className="rounded-xl border border-[#e1eee8] bg-[#f8fcfa] p-3">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-[#52766d]">
+                  Fechas de alta
+                </dt>
+                <dd className="mt-1 space-y-0.5 text-xs text-[#173d3b]">
+                  <p>
+                    <span className="text-[#526e68]">Registro: </span>
+                    {detailUser.createdAt
+                      ? new Date(detailUser.createdAt).toLocaleDateString('es-AR')
+                      : '—'}
+                  </p>
+                  <p>
+                    <span className="text-[#526e68]">Aprobación: </span>
+                    {detailUser.approvedAt
+                      ? new Date(detailUser.approvedAt).toLocaleDateString('es-AR')
+                      : 'Pendiente'}
+                  </p>
+                </dd>
+              </div>
+            </dl>
+
+            {detailUser.registration_comments && (
+              <div className="rounded-xl border border-[#e1eee8] bg-[#f8fcfa] p-3.5">
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#52766d]">
+                  <MessageSquare className="h-3.5 w-3.5" />
+                  Comentarios de solicitud
+                </p>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#173d3b]">
+                  {detailUser.registration_comments}
+                </p>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e1eee8] pt-4">
+              {detailUser.hasCredential ? (
+                <a
+                  href={getCredencialUrl(detailUser.id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#cfe4dc] bg-[#f4faf7] px-3.5 py-2 text-xs font-semibold text-[#07584f] transition hover:bg-[#e7f4ee]"
+                >
+                  <FileText className="h-4 w-4" />
+                  Ver credencial adjunta
+                </a>
+              ) : (
+                <span className="text-xs text-[#668079]">
+                  Sin credencial adjunta
+                </span>
+              )}
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => setDetailUser(null)}
+              >
+                Cerrar
+              </Button>
+            </div>
+          </div>
         )}
       </Modal>
     </div>

@@ -3,6 +3,7 @@ import { Op } from 'sequelize';
 import { signToken, type AuthTokenPayload } from '../../config/jwt.js';
 import { sequelize } from '../../config/database.js';
 import { registrarAuditoria } from '../../services/auditoria.service.js';
+import { Convocatoria } from '../editorial/Convocatoria.model.js';
 import { Especialidad } from '../especialidades/Especialidad.model.js';
 import { Notificacion } from '../notificaciones/Notificacion.model.js';
 import { Rol } from '../usuarios/Rol.model.js';
@@ -104,6 +105,14 @@ export class AuthService {
         }
       }
 
+      const convocatoriaId = input.convocatoriaId ?? null;
+      if (convocatoriaId !== null) {
+        const convocatoria = await Convocatoria.findByPk(convocatoriaId, { transaction });
+        if (!convocatoria) {
+          throw new AuthError(400, 'La convocatoria seleccionada no existe');
+        }
+      }
+
       const user = await Usuario.create(
         {
           username: input.username,
@@ -117,6 +126,7 @@ export class AuthService {
           active: false,
           roleId: staffRole.id,
           specialtyId,
+          convocatoriaId,
           must_change_password: false,
           registration_comments: input.comentarios ?? null,
           credential_filename: credentialFilename ?? null,

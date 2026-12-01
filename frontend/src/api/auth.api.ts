@@ -11,6 +11,7 @@ export interface RegisterRequest {
   last_name: string;
   dni: string;
   specialtyId?: number | null;
+  convocatoriaId?: number | null;
 }
 
 const getRequestError = (error: unknown, fallback: string): Error => {
