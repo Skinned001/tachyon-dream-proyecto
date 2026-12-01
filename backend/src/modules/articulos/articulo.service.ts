@@ -22,6 +22,7 @@ import type {
   ArticleDTO,
   ArticleReviewDTO,
   AuthenticatedArticleUser,
+  CoauthorCandidateDTO,
   CreateArticleDraftRequest,
   CreateArticleVersionRequest,
   PublishArticleRequest,
@@ -547,6 +548,40 @@ export class ArticuloService {
     });
   }
 
+  async listarCoautores(currentUserId: number): Promise<CoauthorCandidateDTO[]> {
+    const users = await Usuario.findAll({
+      where: {
+        active: true,
+        id: { [Op.ne]: currentUserId },
+      },
+      attributes: ['id', 'first_name', 'last_name', 'username'],
+      include: [
+        {
+          model: Especialidad,
+          as: 'specialty',
+          attributes: ['name'],
+          required: false,
+        },
+      ],
+      order: [
+        ['first_name', 'ASC'],
+        ['last_name', 'ASC'],
+      ],
+    });
+
+    return users.map((candidate) => {
+      const specialty = (candidate as Usuario & { specialty?: Especialidad }).specialty;
+      return {
+        id: candidate.id,
+        first_name: candidate.first_name,
+        last_name: candidate.last_name,
+        username: candidate.username,
+        fullName: `${candidate.first_name} ${candidate.last_name}`.trim(),
+        specialtyName: specialty?.name ?? null,
+      };
+    });
+  }
+
   async crearArticulo(
     data: CreateArticleDraftRequest,
     file: Express.Multer.File,
@@ -594,7 +629,7 @@ export class ArticuloService {
       const authorName = formatFullName(article.responsible) ?? 'Un autor';
       await Promise.all([
         notificarUsuariosPorRol(
-          ['DDI'],
+          ['DDI', 'ADMIN'],
           'MANUSCRITO_RECIBIDO',
           'Nuevo manuscrito recibido',
           `${authorName} envió el manuscrito "${article.title}" para evaluación inicial en Mesa de Entrada.`,
@@ -1016,7 +1051,7 @@ export class ArticuloService {
           article.id,
         ),
         notificarUsuariosPorRol(
-          ['EDITOR'],
+          ['EDITOR', 'ADMIN'],
           'MANUSCRITO_APROBADO_PUBLICACION',
           'Manuscrito aprobado listo para publicar',
           `El manuscrito "${article.title}" fue aprobado por el Comité Científico y está listo para su publicación.`,
@@ -1095,7 +1130,7 @@ export class ArticuloService {
         article.id,
       ),
       notificarUsuariosPorRol(
-        ['EDITOR'],
+        ['EDITOR', 'ADMIN'],
         'MANUSCRITO_APROBADO_PUBLICACION',
         'Manuscrito aprobado listo para publicar',
         `El manuscrito "${article.title}" quedó aprobado para publicación tras validar sus correcciones.`,
@@ -1246,7 +1281,19 @@ export class ArticuloService {
     return toArticleDTO(article, user);
   }
 
-  async listarArticulos(user: AuthenticatedArticleUser): Promise<ArticleDTO[]> {
+  async listarArticulos(
+    user: AuthenticatedArticleUser,
+    options: { mineOnly?: boolean } = {},
+  ): Promise<ArticleDTO[]> {
+    if (options.mineOnly || user.role === 'STAFF') {
+      const articles = await Articulo.findAll({
+        where: { responsibleId: user.id },
+        include: articleIncludes,
+        order: [['createdAt', 'DESC']],
+      });
+      return articles.map((article) => toArticleDTO(article, user));
+    }
+
     if (user.role === 'COMITE') {
       const assignments = await AsignacionComite.findAll({
         where: { reviewerId: user.id },
@@ -1265,10 +1312,7 @@ export class ArticuloService {
       return articles.map((article) => toArticleDTO(article, user));
     }
 
-    const where: WhereOptions =
-      user.role === 'STAFF' ? { responsibleId: user.id } : {};
     const articles = await Articulo.findAll({
-      where,
       include: articleIncludes,
       order: [['createdAt', 'DESC']],
     });

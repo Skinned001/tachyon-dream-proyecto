@@ -5,6 +5,7 @@ import type { ApiResponse } from '../auth/auth.dto.js';
 import type {
   ArticleDTO,
   AuthenticatedArticleUser,
+  CoauthorCandidateDTO,
   PublishedArticleDTO,
   ReviewerCandidateDTO,
 } from './articulo.dto.js';
@@ -331,6 +332,28 @@ export class ArticuloController {
   ): Promise<void> => {
     try {
       const data = await this.articuloService.listarRevisores();
+      res.status(200).json({ success: true, data });
+    } catch (error: unknown) {
+      next(error);
+    }
+  };
+
+  listarCoautores = async (
+    req: Request,
+    res: Response<ApiResponse<CoauthorCandidateDTO[]>>,
+    next: NextFunction,
+  ): Promise<void> => {
+    const user = getAuthenticatedUser(req);
+    if (!user) {
+      res.status(401).json({
+        success: false,
+        error: 'Sesión expirada. Inicie sesión nuevamente',
+      });
+      return;
+    }
+
+    try {
+      const data = await this.articuloService.listarCoautores(user.id);
       res.status(200).json({ success: true, data });
     } catch (error: unknown) {
       next(error);
@@ -676,7 +699,10 @@ export class ArticuloController {
     }
 
     try {
-      const data = await this.articuloService.listarArticulos(user);
+      const mineOnly = req.query.mine === '1' || req.query.mine === 'true';
+      const data = await this.articuloService.listarArticulos(user, {
+        mineOnly,
+      });
       res.status(200).json({ success: true, data });
     } catch (error: unknown) {
       next(error);
