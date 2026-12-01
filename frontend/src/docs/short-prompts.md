@@ -9234,3 +9234,6 @@ esta ultima abria que hacer una funcion para esto ya que las notificaciones no l
 nota:podrías hacer que el nombre de los autores se muestre como los de whasatt donde colocar un @ y te sale los usuarios disponible y colocar el que es un coautor
 2.error en las notificaciones y no me redirige cunas son presionadas
 3.esto nose si esta bien pero ese historia productos es global, es decir estaba planteado que todo los usuarios que quieren crear un manuscrito puedan ver el historia de producto de la plataforma o solamente los suyo
+
+# Pompt 120
+esto es algo importante a solucionar cuando un usuario sale de entregar un nuevo manus escrito se pierde todo lo que este ya escribio y tiene que volver a escribirlo lo que 
