@@ -1,4 +1,5 @@
 import type { ArticleState } from './Articulo.model.js';
+import type { SimilarityFinding } from '../ai/ai.dto.js';
 import type { RoleName } from '../auth/auth.dto.js';
 import type { ReviewVerdict } from '../editorial/Revision.model.js';
 
@@ -75,12 +76,22 @@ export interface CoauthorCandidateDTO {
   specialtyName: string | null;
 }
 
+export type AIReportStatus = 'completed' | 'not_evaluable' | 'error';
+
 export interface AIReportDTO {
-  plagiarismPercentage: number;
-  similarityScore: number;
-  checklistPassed: boolean;
-  observations: string[];
+  analysisId: string;
+  status: AIReportStatus;
+  sourceMode: 'demo' | 'uploaded' | 'corpus';
+  analyzerVersion: string;
   analyzedAt: string;
+  findings: SimilarityFinding[];
+  warnings: string[];
+  queriedProviders: string[];
+  queriesUsed: string[];
+  sourcesEvaluated: number;
+  openWebStatus: 'disabled' | 'not_configured' | 'active';
+  message: string;
+  disclaimer: string;
 }
 
 export interface ArticleReviewDTO {

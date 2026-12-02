@@ -1,6 +1,7 @@
+import asyncio
 import json
 from io import BytesIO
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from pypdf import PdfReader
@@ -28,7 +29,18 @@ MAX_REFERENCE_FILES = 5
 MAX_TEXT_LENGTH = 20_000
 
 
-async def read_pdf(file: UploadFile) -> list[str]:
+class EncryptedPdfError(ValueError):
+    """Raised when an uploaded PDF is encrypted."""
+
+
+def _extract_pdf_pages_sync(contents: bytes) -> list[str]:
+    reader = PdfReader(BytesIO(contents), strict=False)
+    if reader.is_encrypted:
+        raise EncryptedPdfError('PDF protegido con contraseña.')
+    return [page.extract_text() or '' for page in reader.pages]
+
+
+async def read_pdf(file: UploadFile) -> tuple[list[str], int]:
     if file.content_type != 'application/pdf':
         raise HTTPException(status_code=415, detail='Solo se aceptan archivos PDF.')
 
@@ -39,13 +51,13 @@ async def read_pdf(file: UploadFile) -> list[str]:
         raise HTTPException(status_code=415, detail='El archivo no contiene un PDF válido.')
 
     try:
-        reader = PdfReader(BytesIO(contents), strict=False)
-        if reader.is_encrypted:
-            raise HTTPException(
-                status_code=422,
-                detail='No se pueden analizar PDFs protegidos con contraseña.',
-            )
-        return [page.extract_text() or '' for page in reader.pages]
+        pages = await asyncio.to_thread(_extract_pdf_pages_sync, contents)
+        return pages, len(contents)
+    except EncryptedPdfError as error:
+        raise HTTPException(
+            status_code=422,
+            detail='No se pueden analizar PDFs protegidos con contraseña.',
+        ) from error
     except (PdfReadError, OSError, ValueError) as error:
         raise HTTPException(status_code=422, detail='No se pudo leer el PDF.') from error
 
@@ -105,14 +117,14 @@ def get_checklists() -> list[str]:
 
 @app.post('/analyze/similarity')
 async def analyze_similarity(
-    source_mode: Literal['demo', 'uploaded', 'corpus'] = Form(...),
-    target_file: UploadFile | None = File(default=None),
-    target_text: str | None = Form(default=None),
-    reference_files: list[UploadFile] | None = File(default=None),
-    include_internal_corpus: bool = Form(default=True),
-    include_scientific_apis: bool = Form(default=True),
-    include_open_web: bool = Form(default=False),
-    internal_corpus: str | None = Form(default=None),
+    source_mode: Annotated[Literal['demo', 'uploaded', 'corpus'], Form()],
+    target_file: Annotated[UploadFile | None, File()] = None,
+    target_text: Annotated[str | None, Form()] = None,
+    reference_files: Annotated[list[UploadFile] | None, File()] = None,
+    include_internal_corpus: Annotated[bool, Form()] = True,
+    include_scientific_apis: Annotated[bool, Form()] = True,
+    include_open_web: Annotated[bool, Form()] = False,
+    internal_corpus: Annotated[str | None, Form()] = None,
 ) -> dict[str, object]:
     references = reference_files or []
     if len(references) > MAX_REFERENCE_FILES:
@@ -157,15 +169,22 @@ async def analyze_similarity(
         )
 
     uploaded_files = ([target_file] if target_file is not None else []) + references
-    total_bytes = sum(file.size or 0 for file in uploaded_files)
-    if total_bytes > MAX_TOTAL_BYTES:
+    declared_total_bytes = sum(file.size or 0 for file in uploaded_files)
+    if declared_total_bytes > MAX_TOTAL_BYTES:
         raise HTTPException(
             status_code=413,
             detail='El tamaño total de los PDFs supera el límite de 20 MB.',
         )
 
+    cumulative_read_bytes = 0
     if target_file is not None:
-        target_pages = await read_pdf(target_file)
+        target_pages, read_len = await read_pdf(target_file)
+        cumulative_read_bytes += read_len
+        if cumulative_read_bytes > MAX_TOTAL_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail='El tamaño total de los PDFs supera el límite de 20 MB.',
+            )
     elif target_text is not None and target_text.strip():
         target_pages = [target_text]
     elif source_mode == 'demo':
@@ -189,12 +208,18 @@ async def analyze_similarity(
         queried_providers = ['uploaded']
         for index, reference in enumerate(references, start=1):
             try:
-                pages = await read_pdf(reference)
+                pages, ref_len = await read_pdf(reference)
             except HTTPException as error:
                 if error.status_code == 422:
                     warnings.append(f'Referencia {index}: {error.detail}')
                     continue
                 raise
+            cumulative_read_bytes += ref_len
+            if cumulative_read_bytes > MAX_TOTAL_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail='El tamaño total de los PDFs supera el límite de 20 MB.',
+                )
             sources.append(
                 CandidateSource(
                     provider='uploaded',
@@ -206,7 +231,11 @@ async def analyze_similarity(
     else:
         sources = []
         internal_items = _parse_internal_corpus(internal_corpus)
-        queries_used = select_search_queries(target_pages) if (include_scientific_apis or include_open_web) else []
+        queries_used = (
+            await asyncio.to_thread(select_search_queries, target_pages)
+            if (include_scientific_apis or include_open_web)
+            else []
+        )
 
         if include_internal_corpus:
             queried_providers.append('internal_corpus')
@@ -233,7 +262,8 @@ async def analyze_similarity(
             sources.extend(open_web_result.candidates)
             warnings.extend(open_web_result.warnings)
 
-    report = compare_pages(
+    report = await asyncio.to_thread(
+        compare_pages,
         target_pages,
         sources,
         source_mode,

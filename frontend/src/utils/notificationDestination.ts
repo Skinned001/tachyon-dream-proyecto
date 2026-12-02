@@ -32,8 +32,16 @@ export const getNotificationDestination = (
   ) {
     return `/mis-articulos${articleQuery}`;
   }
+  if (
+    notification.tipo === 'ANALISIS_IA_COMPLETADO' ||
+    notification.tipo === 'ANALISIS_IA_FALLIDO'
+  ) {
+    if (user?.role === 'COMITE') return `/revisiones${articleQuery}`;
+    if (user?.role === 'EDITOR') return `/editor${articleQuery}`;
+    return `/mesa-entrada${articleQuery}`;
+  }
   if (notification.tipo === 'MANUSCRITO_APROBADO_PUBLICACION') {
-    return '/editor';
+    return `/editor${articleQuery}`;
   }
   if (
     notification.tipo === 'CONVOCATORIA_ABIERTA' ||

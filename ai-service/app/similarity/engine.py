@@ -4,9 +4,11 @@ from typing import Sequence
 from app.similarity.providers.base import CandidateSource
 from app.similarity.query_selector import (
     extract_bibliography_text,
+    fold_accents,
     split_passages,
     strip_bibliography_tail,
     tokenize,
+    tokenize_folded,
 )
 from app.similarity.scoring import (
     MIN_EXACT_TOKENS,
@@ -109,7 +111,7 @@ def compare_pages(
     bibliography_text = extract_bibliography_text(target_pages)
     target_body_pages = (
         strip_bibliography_tail(target_pages)
-        if source_mode == 'corpus'
+        if source_mode in ('corpus', 'uploaded')
         else target_pages
     )
     target_page_tokens = [tokenize(page) for page in target_body_pages]
@@ -130,7 +132,7 @@ def compare_pages(
             source.label,
             source.authors,
         )
-        exact_hit_pages: set[tuple[int, int]] = set()
+        exact_excerpts_by_page_pair: dict[tuple[int, int], list[str]] = {}
 
         for source_page_number, source_page in enumerate(source.pages, start=1):
             source_tokens = tokenize(source_page)
@@ -143,9 +145,13 @@ def compare_pages(
                     continue
                 blocks = find_exact_matches(target_tokens, source_tokens, MIN_EXACT_TOKENS)
                 for target_start, source_start, length in blocks:
-                    exact_hit_pages.add((target_page_number, source_page_number))
-                    excerpt = ' '.join(target_tokens[target_start : target_start + length])
+                    pair_key = (target_page_number, source_page_number)
+                    matched_slice = target_tokens[target_start : target_start + length]
+                    excerpt = ' '.join(matched_slice)
                     source_excerpt = ' '.join(source_tokens[source_start : source_start + length])
+                    exact_excerpts_by_page_pair.setdefault(pair_key, []).append(
+                        ' '.join(fold_accents(token).casefold() for token in matched_slice)
+                    )
                     findings.append(
                         {
                             'sourceLabel': source.label,
@@ -170,13 +176,18 @@ def compare_pages(
             best_lexical_by_page_pair: dict[tuple[int, int], dict[str, object]] = {}
 
             for target_page_number, target_passage in target_passages:
+                folded_passage = ' '.join(tokenize_folded(target_passage))
                 for source_page_number, source_passage in source_passages:
-                    if (target_page_number, source_page_number) in exact_hit_pages:
+                    pair_key = (target_page_number, source_page_number)
+                    exact_excerpts = exact_excerpts_by_page_pair.get(pair_key)
+                    if exact_excerpts and any(
+                        folded_passage in exact_text or exact_text in folded_passage
+                        for exact_text in exact_excerpts
+                    ):
                         continue
                     score, shared_tokens = score_passage_pair(target_passage, source_passage)
                     if score < MIN_LEXICAL_SCORE:
                         continue
-                    pair_key = (target_page_number, source_page_number)
                     score_pct = min(99, round(score * 100))
                     existing = best_lexical_by_page_pair.get(pair_key)
                     if existing is None or score_pct > int(existing['similarityScore']):

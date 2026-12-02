@@ -15,6 +15,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
+  analizarSimilitudArticulo,
   asignarRevisoresComite,
   getArticulos,
   getRevisoresComite,
@@ -45,6 +46,7 @@ export const MesaEntradaDDI = () => {
   const [rejectingId, setRejectingId] = useState<number | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [processingId, setProcessingId] = useState<number | null>(null);
+  const [analyzingId, setAnalyzingId] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -191,6 +193,31 @@ export const MesaEntradaDDI = () => {
       });
     } finally {
       setProcessingId(null);
+    }
+  };
+
+  const handleReanalyze = async (articuloId: number) => {
+    try {
+      setAnalyzingId(articuloId);
+      setFeedback(null);
+      const updated = await analizarSimilitudArticulo(articuloId);
+      setArticulos((prev) =>
+        prev.map((item) => (item.id === articuloId ? updated : item)),
+      );
+      setFeedback({
+        type: 'success',
+        message: 'Análisis de similitud actualizado correctamente.',
+      });
+    } catch (err: unknown) {
+      setFeedback({
+        type: 'error',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'No se pudo completar el análisis de similitud.',
+      });
+    } finally {
+      setAnalyzingId(null);
     }
   };
 
@@ -395,6 +422,8 @@ export const MesaEntradaDDI = () => {
                     <>
                       <AiPreliminaryCard
                         report={articulo.latestVersion?.ai_report}
+                        onReanalyze={() => void handleReanalyze(articulo.id)}
+                        reanalyzing={analyzingId === articulo.id}
                       />
 
                       <div className="grid gap-4 rounded-2xl border border-[#dcebe5] bg-[#f7fbf9] p-4 lg:grid-cols-[1fr_auto]">
@@ -567,7 +596,12 @@ export const MesaEntradaDDI = () => {
                         </p>
                       )}
                       {isExpanded && (
-                        <div className="border-t border-[#e3eee9] pt-4">
+                        <div className="space-y-4 border-t border-[#e3eee9] pt-4">
+                          <AiPreliminaryCard
+                            report={articulo.latestVersion?.ai_report}
+                            onReanalyze={() => void handleReanalyze(articulo.id)}
+                            reanalyzing={analyzingId === articulo.id}
+                          />
                           <VersionHistoryPanel
                             articleId={articulo.id}
                             versions={articulo.versions}

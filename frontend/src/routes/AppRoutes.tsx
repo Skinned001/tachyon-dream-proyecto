@@ -50,7 +50,7 @@ export function AppRoutes() {
         </Route>
         <Route
           element={
-            <RoleRoute allowedRoles={["DDI", "COMITE", "ADMIN"]} requireAuthor />
+            <RoleRoute allowedRoles={["DDI", "COMITE", "EDITOR", "ADMIN"]} />
           }
         >
           <Route path="analisis-similitud" element={<AnalisisSimilitud />} />

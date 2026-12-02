@@ -601,6 +601,34 @@ export class ArticuloController {
     }
   };
 
+  analizarIa = async (
+    req: Request<{ id: string }>,
+    res: Response<ApiResponse<ArticleDTO>>,
+    next: NextFunction,
+  ): Promise<void> => {
+    const user = getAuthenticatedUser(req);
+    if (!user) {
+      res.status(401).json({
+        success: false,
+        error: 'Sesión expirada. Inicie sesión nuevamente',
+      });
+      return;
+    }
+
+    const id = getId(req.params.id);
+    if (!id) {
+      res.status(400).json({ success: false, error: 'El id debe ser un entero positivo' });
+      return;
+    }
+
+    try {
+      const data = await this.articuloService.ejecutarAnalisisManual(id, user);
+      res.status(200).json({ success: true, data });
+    } catch (error: unknown) {
+      next(error);
+    }
+  };
+
   publicar = async (
     req: Request<{ id: string }>,
     res: Response<ApiResponse<ArticleDTO>>,

@@ -10,7 +10,7 @@ import httpx
 from pypdf import PdfWriter
 from starlette.datastructures import Headers, UploadFile
 
-from app.main import analyze_similarity
+from app.main import analyze_similarity, app
 from app.similarity.engine import DEMO_SOURCES, DEMO_TARGET_TEXT, compare_pages
 from app.similarity.providers.base import CandidateSource
 from app.similarity.providers.internal import InternalCorpusItem, InternalCorpusProvider
@@ -337,6 +337,79 @@ class MultiSourceSimilarityTests(unittest.TestCase):
                 )
             )
         self.assertEqual(error.exception.status_code, 400)
+
+    def test_exact_and_lexical_findings_coexist_on_same_page_pair(self) -> None:
+        target = [
+            (
+                "Durante ocho semanas continuas el equipo registro la participacion comunitaria en unidades hospitalarias. "
+                "Ademas, la aplicacion temprana del protocolo terapeutico redujo la mortalidad hospitalaria en pacientes criticos con sepsis aguda."
+            )
+        ]
+        sources = [
+            CandidateSource(
+                provider="internal_corpus",
+                source_type="internal_article",
+                label="Publicacion HIEF: Protocolo sepsis",
+                pages=[
+                    (
+                        "En otro apartado el equipo registro la participacion comunitaria en unidades hospitalarias segun lo previsto. "
+                        "Asimismo el protocolo terapeutico temprano disminuyo la mortalidad hospitalaria entre pacientes criticos con sepsis aguda."
+                    )
+                ],
+            )
+        ]
+
+        report = compare_pages(target, sources, "corpus")
+        match_types = {finding["matchType"] for finding in report["findings"]}
+
+        self.assertEqual(report["status"], "completed")
+        self.assertIn("exact", match_types)
+        self.assertIn("lexical", match_types)
+
+    def test_bibliography_citation_matching_ignores_accents(self) -> None:
+        target = [
+            (
+                "La vigilancia epidemiologica sobre neumonia adquirida en la comunidad "
+                "mostro evolucion clinica favorable en internacion general."
+            ),
+            "Referencias bibliograficas\n1. Gomez A. Vigilancia de neumonia comunitaria 2024.",
+        ]
+        sources = [
+            CandidateSource(
+                provider="openalex",
+                source_type="scientific_api",
+                label="OpenAlex: Vigilancia de neumonía adquirida en comunidad",
+                authors=("Ana Gómez",),
+                pages=[
+                    "La vigilancia epidemiológica sobre neumonía adquirida en la comunidad "
+                    "evidenció evolución clínica favorable durante internación general."
+                ],
+            )
+        ]
+
+        report = compare_pages(target, sources, "corpus")
+
+        self.assertTrue(report["findings"])
+        self.assertTrue(report["findings"][0]["isCited"])
+
+    def test_http_multipart_endpoint_with_asgi_transport(self) -> None:
+        async def run() -> httpx.Response:
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app),
+                base_url="http://testserver",
+            ) as client:
+                return await client.post(
+                    "/analyze/similarity",
+                    data={"source_mode": "demo"},
+                )
+
+        response = asyncio.run(run())
+        body = response.json()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(body["success"])
+        self.assertEqual(body["data"]["status"], "completed")
+        self.assertTrue(body["data"]["findings"])
 
 
 if __name__ == "__main__":

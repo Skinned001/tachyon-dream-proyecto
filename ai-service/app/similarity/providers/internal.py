@@ -1,4 +1,6 @@
+import asyncio
 import os
+import threading
 from collections import OrderedDict
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,6 +13,7 @@ from app.similarity.providers.base import CandidateSource, ProviderResult
 _DEFAULT_UPLOADS = Path(__file__).resolve().parents[4] / 'backend' / 'uploads'
 _MAX_PDF_CACHE_ENTRIES = 128
 _pdf_page_cache: OrderedDict[tuple[str, int, int], list[str]] = OrderedDict()
+_pdf_cache_lock = threading.Lock()
 
 
 def resolve_uploads_root() -> Path:
@@ -37,19 +40,21 @@ class InternalCorpusItem:
 def _extract_cached_pdf_pages(file_path: Path) -> list[str]:
     stat = file_path.stat()
     cache_key = (str(file_path), stat.st_mtime_ns, stat.st_size)
-    cached = _pdf_page_cache.get(cache_key)
-    if cached is not None:
-        _pdf_page_cache.move_to_end(cache_key)
-        return cached
+    with _pdf_cache_lock:
+        cached = _pdf_page_cache.get(cache_key)
+        if cached is not None:
+            _pdf_page_cache.move_to_end(cache_key)
+            return cached
 
     reader = PdfReader(str(file_path), strict=False)
     if reader.is_encrypted:
         raise ValueError('El PDF interno está protegido con contraseña.')
 
     pages = [page.extract_text() or '' for page in reader.pages]
-    _pdf_page_cache[cache_key] = pages
-    while len(_pdf_page_cache) > _MAX_PDF_CACHE_ENTRIES:
-        _pdf_page_cache.popitem(last=False)
+    with _pdf_cache_lock:
+        _pdf_page_cache[cache_key] = pages
+        while len(_pdf_page_cache) > _MAX_PDF_CACHE_ENTRIES:
+            _pdf_page_cache.popitem(last=False)
     return pages
 
 
@@ -64,8 +69,7 @@ class InternalCorpusProvider:
         self._items = items
         self._uploads_root = (uploads_root or resolve_uploads_root()).resolve()
 
-    async def fetch_candidates(self, queries: list[str]) -> ProviderResult:
-        del queries  # Full internal corpus is evaluated directly without external queries.
+    def _collect_sync(self) -> ProviderResult:
         candidates: list[CandidateSource] = []
         warnings: list[str] = []
 
@@ -109,3 +113,7 @@ class InternalCorpusProvider:
             )
 
         return ProviderResult(candidates=candidates, warnings=warnings)
+
+    async def fetch_candidates(self, queries: list[str]) -> ProviderResult:
+        del queries  # Full internal corpus is evaluated directly without external queries.
+        return await asyncio.to_thread(self._collect_sync)

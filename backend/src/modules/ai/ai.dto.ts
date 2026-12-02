@@ -62,5 +62,6 @@ export const similarityReportSchema = z.object({
   disclaimer: z.string(),
 });
 
+export type SimilarityFinding = z.infer<typeof similarityFindingSchema>;
 export type SimilarityRequest = z.infer<typeof similarityRequestSchema>;
 export type SimilarityReport = z.infer<typeof similarityReportSchema>;

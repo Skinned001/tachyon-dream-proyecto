@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  analizarSimilitudArticulo,
   emitirDictamenComite,
   getArticulos,
   type Articulo,
@@ -41,6 +42,7 @@ export const Revisiones = () => {
   const [observationInput, setObservationInput] = useState('');
   const [observations, setObservations] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [analyzingId, setAnalyzingId] = useState<number | null>(null);
   const [formError, setFormError] = useState('');
   const [feedback, setFeedback] = useState('');
 
@@ -117,6 +119,7 @@ export const Revisiones = () => {
     const historyMatch = historial.find((item) => item.id === targetId);
     if (historyMatch) {
       setActiveTab('historial');
+      openEvaluation(historyMatch);
     }
   }, [historial, loading, openEvaluation, pendientes, searchParams, setSearchParams]);
 
@@ -165,6 +168,29 @@ export const Revisiones = () => {
       );
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleReanalyze = async (articuloId: number) => {
+    try {
+      setAnalyzingId(articuloId);
+      setFormError('');
+      const updated = await analizarSimilitudArticulo(articuloId);
+      setArticulos((prev) =>
+        prev.map((item) => (item.id === articuloId ? updated : item)),
+      );
+      setEvaluando((current) =>
+        current && current.id === articuloId ? updated : current,
+      );
+      setFeedback('Análisis de similitud actualizado correctamente.');
+    } catch (err: unknown) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo completar el análisis de similitud.',
+      );
+    } finally {
+      setAnalyzingId(null);
     }
   };
 
@@ -246,7 +272,34 @@ export const Revisiones = () => {
             )}
           </div>
 
-          <AiPreliminaryCard report={evaluando.latestVersion?.ai_report} />
+          <AiPreliminaryCard
+            report={evaluando.latestVersion?.ai_report}
+            onReanalyze={() => void handleReanalyze(evaluando.id)}
+            reanalyzing={analyzingId === evaluando.id}
+          />
+
+          {feedback && (
+            <div
+              role="status"
+              className="flex items-center justify-between gap-2 rounded-xl border border-[#b9e2d2] bg-[#eff9f4] px-4 py-3 text-xs text-[#07584f]"
+            >
+              <span className="flex items-center gap-2">
+                <CheckCircle2 size={15} /> {feedback}
+              </span>
+              <button type="button" onClick={() => setFeedback('')}>
+                <X size={15} />
+              </button>
+            </div>
+          )}
+
+          {!canVote && formError && (
+            <p
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700"
+            >
+              {formError}
+            </p>
+          )}
 
           <div>
             <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-[#52766d]">

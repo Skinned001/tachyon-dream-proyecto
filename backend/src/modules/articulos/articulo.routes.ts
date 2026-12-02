@@ -77,6 +77,13 @@ router.post(
   articuloController.aprobarCorreccion,
 );
 
+router.post(
+  '/:id/analizar-ia',
+  authenticateJWT,
+  requireRole(['DDI', 'COMITE', 'EDITOR', 'ADMIN']),
+  articuloController.analizarIa,
+);
+
 router.patch(
   '/:id/publicar',
   authenticateJWT,
