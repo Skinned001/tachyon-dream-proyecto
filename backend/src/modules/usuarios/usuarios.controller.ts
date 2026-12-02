@@ -162,8 +162,29 @@ export class UsuariosController {
       return;
     }
 
+    const rawConvId = (req.body as { convocatoriaId?: unknown } | undefined)?.convocatoriaId;
+    let parsedConvocatoriaId: number | null | undefined = undefined;
+    if (rawConvId !== undefined) {
+      if (rawConvId === null || rawConvId === '') {
+        parsedConvocatoriaId = null;
+      } else {
+        const numericConvId = Number(rawConvId);
+        if (!Number.isInteger(numericConvId) || numericConvId <= 0) {
+          res.status(400).json({
+            success: false,
+            error: 'La convocatoria debe ser un entero positivo',
+          });
+          return;
+        }
+        parsedConvocatoriaId = numericConvId;
+      }
+    }
+
     try {
-      const recipient = await this.usuariosService.approvePendingRegistration(id);
+      const recipient = await this.usuariosService.approvePendingRegistration(
+        id,
+        parsedConvocatoriaId,
+      );
       let emailSent = true;
       let warning: string | undefined;
       try {

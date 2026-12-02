@@ -11,6 +11,8 @@ export interface UsuarioPendiente {
   email: string;
   comentarios?: string;
   credencialUrl?: string;
+  convocatoriaId?: number | null;
+  convocatoriaTitle?: string | null;
   createdAt: string;
 }
 
@@ -108,9 +110,13 @@ export const getUsuariosPendientes = async (): Promise<UsuarioPendiente[]> => {
 
 export const aprobarUsuario = async (
   id: number,
+  convocatoriaId?: number | null,
 ): Promise<ApprovalResponse> => {
+  const payload =
+    convocatoriaId !== undefined ? { convocatoriaId } : undefined;
   const { data } = await axiosClient.patch<ApiResponse<ApprovalResponse>>(
     `/usuarios/${id}/aprobar`,
+    payload,
   );
   if (!data.success || !data.data) {
     throw new Error(data.error || 'Error al aprobar usuario');

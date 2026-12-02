@@ -15,6 +15,7 @@ export interface RegisterRequest {
   last_name: string;
   dni: string;
   specialtyId?: number | null;
+  convocatoriaId?: number | null;
   comentarios?: string;
 }
 
@@ -68,6 +69,14 @@ export const registerRequestSchema = z.object({
     },
     z.number().int().positive().nullable().optional(),
   ),
+  convocatoriaId: z.preprocess(
+    (value) => {
+      if (value === '' || value === undefined) return undefined;
+      if (typeof value === 'string') return Number(value);
+      return value;
+    },
+    z.number().int().positive().nullable().optional(),
+  ),
   comentarios: z.preprocess(
     (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
     z.string().trim().max(2000).optional(),
@@ -77,6 +86,14 @@ export const registerRequestSchema = z.object({
 export const changePasswordRequestSchema = z.object({
   currentPassword: z.string().min(1),
   newPassword: z.string().min(1),
+});
+
+export const forgotPasswordRequestSchema = z.object({
+  email: z.string().trim().email().transform((email) => email.toLowerCase()),
+  motivo: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.string().trim().max(300).optional(),
+  ),
 });
 
 export const roleNames: readonly RoleName[] = [

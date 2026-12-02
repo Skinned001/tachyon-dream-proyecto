@@ -2,6 +2,8 @@ import bcrypt from 'bcryptjs';
 import { Op } from 'sequelize';
 import { signToken, type AuthTokenPayload } from '../../config/jwt.js';
 import { sequelize } from '../../config/database.js';
+import { registrarAuditoria } from '../../services/auditoria.service.js';
+import { Convocatoria } from '../editorial/Convocatoria.model.js';
 import { Especialidad } from '../especialidades/Especialidad.model.js';
 import { Notificacion } from '../notificaciones/Notificacion.model.js';
 import { Rol } from '../usuarios/Rol.model.js';
@@ -103,6 +105,14 @@ export class AuthService {
         }
       }
 
+      const convocatoriaId = input.convocatoriaId ?? null;
+      if (convocatoriaId !== null) {
+        const convocatoria = await Convocatoria.findByPk(convocatoriaId, { transaction });
+        if (!convocatoria) {
+          throw new AuthError(400, 'La convocatoria seleccionada no existe');
+        }
+      }
+
       const user = await Usuario.create(
         {
           username: input.username,
@@ -116,6 +126,7 @@ export class AuthService {
           active: false,
           roleId: staffRole.id,
           specialtyId,
+          convocatoriaId,
           must_change_password: false,
           registration_comments: input.comentarios ?? null,
           credential_filename: credentialFilename ?? null,
@@ -312,5 +323,64 @@ export class AuthService {
     if (result === 'invalid') {
       throw new AuthError(401, 'Correo o contraseña incorrectos');
     }
+  }
+
+  async requestPasswordReset(email: string, motivo?: string): Promise<void> {
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await Usuario.findOne({
+      where: { email: normalizedEmail },
+    });
+
+    if (!user) {
+      return;
+    }
+
+    const adminRole = await Rol.findOne({ where: { name: 'ADMIN' } });
+    if (!adminRole) {
+      return;
+    }
+
+    const administrators = await Usuario.findAll({
+      where: { roleId: adminRole.id, active: true },
+      attributes: ['id'],
+    });
+    if (administrators.length === 0) {
+      return;
+    }
+
+    const cooldownSince = new Date(Date.now() - 15 * 60 * 1000);
+    const recentNotification = await Notificacion.findOne({
+      where: {
+        tipo: 'SOLICITUD_RESET_PASSWORD',
+        referenciaId: user.id,
+        read: false,
+        createdAt: { [Op.gte]: cooldownSince },
+      },
+    });
+
+    if (!recentNotification) {
+      const fullName = `${user.first_name} ${user.last_name}`.trim();
+      const motivoText = motivo ? ` Motivo: ${motivo}` : '';
+      const statusNote = user.active ? '' : ' (cuenta actualmente inactiva)';
+      await Notificacion.bulkCreate(
+        administrators.map((admin) => ({
+          userId: admin.id,
+          title: 'Solicitud de restablecimiento de contraseña',
+          message: `${fullName} (@${user.username}, ${user.email})${statusNote} solicitó restablecer su contraseña.${motivoText}`,
+          read: false,
+          tipo: 'SOLICITUD_RESET_PASSWORD',
+          referenciaId: user.id,
+        })),
+      );
+    }
+
+    await registrarAuditoria({
+      userId: user.id,
+      actorRole: null,
+      action: 'SOLICITUD_RESET_PASSWORD',
+      entityType: 'USUARIO',
+      entityId: user.id,
+      summary: `El usuario ${user.email} solicitó restablecimiento de contraseña al administrador.`,
+    });
   }
 }

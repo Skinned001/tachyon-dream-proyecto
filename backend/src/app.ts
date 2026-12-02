@@ -17,10 +17,14 @@ import metricasRoutes from "./modules/metricas/metricas.routes.js";
 import portalRoutes from "./modules/portal/portal.routes.js";
 import { uploadsDirectory } from "./config/uploads.js";
 import { errorMiddleware } from "./middlewares/error.middleware.js";
+import { securityHeadersMiddleware } from "./middlewares/security.middleware.js";
 
 dotenv.config();
 
 const app = express();
+app.disable("x-powered-by");
+app.set("trust proxy", 1);
+
 const corsOptions = {
   origin: process.env.FRONTEND_ORIGIN ?? "http://localhost:5173",
   credentials: true,
@@ -31,9 +35,10 @@ const uploadsPath = path.resolve(uploadsDirectory);
 
 console.log(`Serving uploaded files from: ${uploadsPath}`);
 
+app.use(securityHeadersMiddleware);
 app.use(cors(corsOptions));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "2mb" }));
+app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 app.use(
   '/uploads/profiles',
   uploadsCors,

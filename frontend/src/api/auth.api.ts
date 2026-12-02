@@ -11,6 +11,7 @@ export interface RegisterRequest {
   last_name: string;
   dni: string;
   specialtyId?: number | null;
+  convocatoriaId?: number | null;
 }
 
 const getRequestError = (error: unknown, fallback: string): Error => {
@@ -116,4 +117,27 @@ export const updateProfile = async (formData: FormData): Promise<User> => {
     throw new Error(data.error || 'Error al actualizar perfil');
   }
   return data.data;
+};
+
+export const requestPasswordReset = async (
+  email: string,
+  motivo?: string,
+): Promise<string> => {
+  try {
+    const { data } = await axiosClient.post<ApiResponse<{ message: string }>>(
+      '/auth/forgot-password',
+      { email: email.trim(), motivo: motivo?.trim() || undefined },
+    );
+    if (!data.success || !data.data) {
+      throw new Error(
+        data.error || 'No se pudo enviar la solicitud de restablecimiento.',
+      );
+    }
+    return data.data.message;
+  } catch (error: unknown) {
+    throw getRequestError(
+      error,
+      'No se pudo enviar la solicitud de restablecimiento.',
+    );
+  }
 };

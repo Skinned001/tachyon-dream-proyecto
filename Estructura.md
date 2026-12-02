@@ -7,6 +7,7 @@ hief-journal/
 ├── spec.md                              ← Especificación funcional y reglas de negocio
 ├── Contrato.md                          ← Contratos de endpoints, roles y DTOs (fuente de verdad API)
 ├── Estructura.md                        ← Mapa de módulos, tablas y flujos implementados
+├── Seguridad_OWASP.md                   ← Informe de pruebas OWASP Top 10 y hardening aplicado
 ├── docker-compose.yml                   ← Orquesta MySQL 8.0 + Backend + Frontend (Nginx)
 ├── .env.example                         ← Variables de entorno base (BD, JWT, correo, puertos)
 ├── .gitignore
@@ -39,6 +40,8 @@ hief-journal/
 │   │   ├── middlewares/
 │   │   │   ├── auth.middleware.ts       ← authenticateJWT / optionalAuthenticateJWT (cookie HttpOnly o Bearer)
 │   │   │   ├── role.middleware.ts       ← requireRole(roles) y requireAuthor (is_author || ADMIN)
+│   │   │   ├── security.middleware.ts   ← Cabeceras HTTP defensivas OWASP (nosniff, SAMEORIGIN, Referrer, COOP)
+│   │   │   ├── rate-limit.middleware.ts ← Rate limiting por IP para login, registro y tracking de métricas
 │   │   │   └── error.middleware.ts      ← Respuesta estándar { success: false, error }
 │   │   ├── modules/
 │   │   │   ├── auth/                    ← Login, registro con credencial, perfil, cambio de clave

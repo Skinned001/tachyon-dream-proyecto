@@ -12,8 +12,12 @@ import {
   User,
   UserPlus,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { register } from '../api/auth.api';
+import {
+  getConvocatoriasPublicas,
+  type Convocatoria,
+} from '../api/convocatorias.api';
 import {
   getEspecialidades,
   type Especialidad,
@@ -44,6 +48,7 @@ const inputClassName =
   'h-11 w-full rounded-xl border border-[#bfdcd0] bg-[#fcfefd] px-4 text-[13px] text-[#173d3b] outline-none transition placeholder:text-[#7b958c] focus:border-[#087d70] focus:ring-4 focus:ring-[#bce8d8]/70 disabled:cursor-not-allowed disabled:opacity-60';
 
 export const Registro = () => {
+  const [searchParams] = useSearchParams();
   const { formulario, handleChange } =
     useForm<RegistrationFormData>(initialFormData);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -54,6 +59,10 @@ export const Registro = () => {
   const [comentarios, setComentarios] = useState('');
   const [especialidades, setEspecialidades] = useState<Especialidad[]>([]);
   const [especialidadesError, setEspecialidadesError] = useState('');
+  const [convocatoriasAbiertas, setConvocatoriasAbiertas] = useState<Convocatoria[]>([]);
+  const [selectedConvocatoriaId, setSelectedConvocatoriaId] = useState<string>(
+    () => searchParams.get('convocatoriaId') ?? '',
+  );
 
   useEffect(() => {
     let active = true;
@@ -69,6 +78,16 @@ export const Registro = () => {
               : 'No se pudieron cargar las especialidades.',
           );
         }
+      });
+
+    getConvocatoriasPublicas()
+      .then((data) => {
+        if (active) {
+          setConvocatoriasAbiertas(data.abiertas);
+        }
+      })
+      .catch(() => {
+        // Optional selector; ignore silently if unavailable
       });
 
     return () => {
@@ -91,6 +110,9 @@ export const Registro = () => {
         {
           ...registrationData,
           ...(specialtyId ? { specialtyId: Number(specialtyId) } : {}),
+          ...(selectedConvocatoriaId
+            ? { convocatoriaId: Number(selectedConvocatoriaId) }
+            : {}),
         },
         { credencial, comentarios },
       );
@@ -292,6 +314,28 @@ export const Registro = () => {
                   </span>
                 )}
               </label>
+
+              {convocatoriasAbiertas.length > 0 && (
+                <label className="block">
+                  <span className="mb-2 block text-[11px] font-semibold text-[#244f47]">
+                    Convocatoria por la cual te postulás (opcional)
+                  </span>
+                  <select
+                    name="convocatoriaId"
+                    disabled={isSubmitting}
+                    value={selectedConvocatoriaId}
+                    onChange={(event) => setSelectedConvocatoriaId(event.target.value)}
+                    className={inputClassName}
+                  >
+                    <option value="">Registro general (sin convocatoria específica)</option>
+                    {convocatoriasAbiertas.map((conv) => (
+                      <option key={conv.id} value={conv.id}>
+                        {conv.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
 
               <label className="block">
                 <span className="mb-2 block text-[11px] font-semibold text-[#244f47]">

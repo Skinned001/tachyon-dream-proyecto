@@ -12,6 +12,10 @@ export interface User {
   is_guest?: boolean;
   recibirNotificaciones?: boolean;
   specialtyId?: number | null;
+  convocatoriaId?: number | null;
+  convocatoriaTitle?: string | null;
+  registration_comments?: string | null;
+  hasCredential?: boolean;
   must_change_password: boolean;
   dni?: string | null;
   active: boolean;
