@@ -13,17 +13,26 @@ export function resolveNotificationTarget(
   const role = user?.role;
   const isAuthor = Boolean(user?.is_author) || role === 'ADMIN';
   const isEditorialManager = role === 'ADMIN' || role === 'EDITOR';
+  const articleQuery = notification.referenciaId
+    ? `?articuloId=${notification.referenciaId}`
+    : '';
 
   switch (notification.tipo) {
     case 'MANUSCRITO_RECIBIDO':
       if (role === 'DDI' || role === 'ADMIN') {
-        return { path: '/mesa-entrada', label: 'Ir a Mesa de Entrada' };
+        return {
+          path: `/mesa-entrada${articleQuery}`,
+          label: 'Ir a Mesa de Entrada',
+        };
       }
       return { path: '/dashboard', label: 'Ir al Panel Principal' };
 
     case 'MANUSCRITO_ASIGNADO':
       if (role === 'COMITE' || role === 'ADMIN') {
-        return { path: '/revisiones', label: 'Ir a Revisiones' };
+        return {
+          path: `/revisiones${articleQuery}`,
+          label: 'Ir a Revisiones',
+        };
       }
       return { path: '/dashboard', label: 'Ir al Panel Principal' };
 
@@ -32,28 +41,43 @@ export function resolveNotificationTarget(
         return { path: '/editor', label: 'Ir al Panel Editorial' };
       }
       if (role === 'COMITE' || role === 'ADMIN') {
-        return { path: '/revisiones', label: 'Ir a Revisiones' };
+        return {
+          path: `/revisiones${articleQuery}`,
+          label: 'Ir a Revisiones',
+        };
       }
-      return { path: '/mis-articulos', label: 'Ir a Mis Artículos' };
+      return {
+        path: `/mis-articulos${articleQuery}`,
+        label: 'Ir a Mis Artículos',
+      };
 
     case 'MANUSCRITO_APROBADO_PUBLICACION':
       if (isEditorialManager) {
         return { path: '/editor', label: 'Ir al Panel Editorial' };
       }
-      return { path: '/mis-articulos', label: 'Ir a Mis Artículos' };
+      return {
+        path: `/mis-articulos${articleQuery}`,
+        label: 'Ir a Mis Artículos',
+      };
 
     case 'MANUSCRITO_EN_REVISION':
     case 'MANUSCRITO_RECHAZADO_DDI':
     case 'MANUSCRITO_RESUELTO':
     case 'MANUSCRITO_RETIRADO':
       if (isAuthor) {
-        return { path: '/mis-articulos', label: 'Ir a Mis Artículos' };
+        return {
+          path: `/mis-articulos${articleQuery}`,
+          label: 'Ir a Mis Artículos',
+        };
       }
       return { path: '/dashboard', label: 'Ir al Panel Principal' };
 
     case 'MANUSCRITO_PUBLICADO':
       if (isAuthor) {
-        return { path: '/mis-articulos', label: 'Ver en Mis Artículos' };
+        return {
+          path: `/mis-articulos${articleQuery}`,
+          label: 'Ver en Mis Artículos',
+        };
       }
       return { path: '/biblioteca', label: 'Ver en Biblioteca' };
 
@@ -114,25 +138,45 @@ export function resolveNotificationTarget(
     return { path: '/biblioteca', label: 'Ir a Biblioteca' };
   }
 
+  if (content.includes('mesa de entrada') && (role === 'DDI' || role === 'ADMIN')) {
+    return {
+      path: `/mesa-entrada${articleQuery}`,
+      label: 'Ir a Mesa de Entrada',
+    };
+  }
+
   if (
     content.includes('dictamen') ||
     content.includes('revisión') ||
-    content.includes('revision')
+    content.includes('revision') ||
+    content.includes('asignó el manuscrito')
   ) {
-    if (role === 'COMITE') {
-      return { path: '/revisiones', label: 'Ir a Revisiones' };
+    if (role === 'COMITE' || role === 'ADMIN') {
+      return {
+        path: `/revisiones${articleQuery}`,
+        label: 'Ir a Revisiones',
+      };
     }
     if (isAuthor) {
-      return { path: '/mis-articulos', label: 'Ir a Mis Artículos' };
+      return {
+        path: `/mis-articulos${articleQuery}`,
+        label: 'Ir a Mis Artículos',
+      };
     }
   }
 
   if (content.includes('artículo') || content.includes('manuscrito')) {
     if (isAuthor) {
-      return { path: '/mis-articulos', label: 'Ir a Mis Artículos' };
+      return {
+        path: `/mis-articulos${articleQuery}`,
+        label: 'Ir a Mis Artículos',
+      };
     }
     if (role === 'DDI') {
-      return { path: '/mesa-entrada', label: 'Ir a Mesa de Entrada' };
+      return {
+        path: `/mesa-entrada${articleQuery}`,
+        label: 'Ir a Mesa de Entrada',
+      };
     }
     if (role === 'EDITOR') {
       return { path: '/editor', label: 'Ir al Panel Editorial' };
