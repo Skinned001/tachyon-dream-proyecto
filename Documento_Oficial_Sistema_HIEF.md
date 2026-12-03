@@ -3,7 +3,7 @@
 
 **Instituciones:** Hospital Interdistrital Evita (HIEF) · Instituto Politécnico Formosa (IPF)  
 **Proyecto:** Sistema Web de Revista Científica, Revisión por Pares Doble Ciego y Biblioteca Virtual de Libre Acceso  
-**Versión de referencia:** 1.0 (Rama de integración `develop-laprida`)  
+**Versión de referencia:** 1.0 (Rama principal `main` — Integración Final)  
 **Fecha de emisión:** Diciembre de 2026  
 
 ---
@@ -32,14 +32,14 @@ El desarrollo se ejecutó bajo un enfoque de **Desarrollo Guiado por Especificac
 ## 3. Funciones del Sistema
 
 ### 3.1 Portal Público y Biblioteca de Libre Acceso (sin inicio de sesión)
-- **Portada Institucional (`/`):** presentación de la Revista Oficial HIEF (edición vigente y archivo histórico con lectura/descarga PDF), sección de Novedades institucionales y grilla dinámica de Convocatorias (*Abiertas*, *Próximas programadas* y *Cerradas recientes de los últimos 60 días*).
-- **Biblioteca Virtual (`/biblioteca`):** búsqueda por texto, filtrado por especialidad médica, convocatoria, categoría documental y tipo de recurso; vista previa embebida de PDF (`?inline=1`) y descarga con nombre de archivo original restaurado.
+- **Portada Institucional (`/`):** presentación de la Revista Oficial HIEF (edición vigente y archivo histórico paginado/controlado con lectura y descarga PDF), sección de Novedades institucionales con vista compacta y modal lector responsivo para textos extensos, y grilla dinámica de Convocatorias (*Abiertas*, *Próximas programadas* y *Cerradas recientes de los últimos 60 días*).
+- **Biblioteca Virtual (`/biblioteca`):** búsqueda por texto, filtrado por especialidad médica, convocatoria, categoría documental y tipo de recurso, con **paginación integrada** (`PaginationBar`), vista previa embebida de PDF (`?inline=1`) y descarga con nombre de archivo original restaurado.
 - **Biblioteca Personal (*Mis guardados*):** los usuarios autenticados pueden marcar artículos y manuales como favoritos para acceso rápido desde el panel principal.
 
 ### 3.2 Autenticación, Cuentas, Perfiles y Restablecimiento de Contraseña
-- **Registro con validación administrativa y trazabilidad de convocatoria (`/registro`):** los profesionales solicitan alta adjuntando su credencial profesional (PDF/imagen) y pudiendo indicar la **convocatoria abierta** por la cual se postulan. La cuenta nace inactiva hasta su aprobación o rechazo justificado por un Administrador, quien puede confirmar la convocatoria de aceptación e inspeccionar la ficha completa del usuario (*Ver detalles*, badge **Autor Invitado**, fechas, comentarios y credencial).
-- **Inicio de sesión seguro (`/login`):** autenticación con cookies `HttpOnly` + `SameSite`, bloqueo automático por 30 minutos tras 10 intentos fallidos y cierre forzado en tiempo real si un Administrador deshabilita la cuenta.
-- **Solicitud de restablecimiento de contraseña (*"¿Olvidaste tu contraseña?"*):** desde la pantalla de ingreso, cualquier usuario puede enviar una solicitud al equipo Administrador con respuesta anti-enumeración; el Administrador recibe una notificación directa para generar una contraseña temporal desde Gestión de Usuarios.
+- **Registro con validación administrativa y trazabilidad de convocatoria (`/registro`):** los profesionales solicitan alta con **doble confirmación de contraseña**, **validación de dominios de correo electrónico** (`emailDomain.ts`), credencial profesional adjunta (PDF/imagen) y selección de la **convocatoria abierta** por la cual se postulan. La cuenta nace inactiva hasta su aprobación o rechazo justificado por un Administrador, quien puede gestionar usuarios en tabla paginada, confirmar la convocatoria de aceptación e inspeccionar la ficha completa (*Ver detalles*, badge **Autor Invitado**, fechas, comentarios y credencial).
+- **Inicio de sesión seguro (`/login`) y cambio forzado de clave temporal:** autenticación con cookies `HttpOnly` + `SameSite`, bloqueo automático por 30 minutos tras 10 intentos fallidos, cierre forzado en tiempo real si un Administrador deshabilita la cuenta y **modal obligatorio de cambio de contraseña** (`ForcePasswordChangeModal`) cuando el usuario ingresa con una clave temporal reseteada por Administración.
+- **Solicitud y restablecimiento asistido de contraseña (*"¿Olvidaste tu contraseña?"*):** desde la pantalla de ingreso, cualquier usuario puede enviar una solicitud al equipo Administrador con respuesta anti-enumeración; el Administrador recibe una notificación directa para generar una contraseña temporal desde Gestión de Usuarios, disparando aviso por correo (SMTP) y notificación interna al usuario.
 - **Mi Perfil (`/perfil`):** edición de nombre, apellido, nombre de usuario y fotografía de perfil, visualización de rol/estado y cambio voluntario de contraseña.
 
 ### 3.3 Ciclo Editorial Doble Ciego en Cuatro Etapas
@@ -59,8 +59,8 @@ El desarrollo se ejecutó bajo un enfoque de **Desarrollo Guiado por Especificac
 - **Notificaciones Responsivas (`/notificaciones` y campana global):** avisos en tiempo real por cambios editoriales, resultados de análisis IA, convocatorias, registros pendientes y pedidos de restablecimiento de contraseña, con redirección directa al artículo o sección pertinente según rol y preferencia de silenciamiento de convocatorias.
 - **Métricas Analíticas (`/admin/metricas`):** tablero visual con registros de vistas y descargas (incluyendo accesos anónimos desde la biblioteca pública), distribución de artículos por estado, actividad por especialidad y tiempos promedio de revisión.
 - **Auditoría Inmutable (`/admin/auditoria`):** registro cronológico filtrable y paginado de todas las acciones administrativas, de seguridad y editoriales.
-- **Manual de Usuario Integrado (`/ayuda`):** guía interactiva dentro del sistema filtrada según el rol del usuario.
-- **Análisis Automatizado de Similitud IA (`/analisis-similitud` y flujo editorial):** microservicio FastAPI integrado al circuito editorial que ejecuta análisis de similitud textual sobre manuscritos y notifica automáticamente a DDI, Comité y Editor como herramienta de apoyo técnico.
+- **Manual de Usuario Integrado (`/ayuda`):** guía interactiva dentro del sistema filtrada según el rol del usuario, incluyendo sección dedicada a la revisión y asistencia por IA.
+- **Análisis Automatizado de Similitud IA (integrado en el flujo editorial):** microservicio FastAPI integrado al circuito editorial que ejecuta análisis automático de similitud textual al subir `v1` o `v2+` (con botón *Re-analizar* directo en el expediente y tipografía ampliada de fácil lectura) contra el Corpus HIEF y bases abiertas (`OpenAlex`, `Crossref`, `Europe PMC` usando solo frases breves sanitizadas, sin subir PDFs completos), notificando automáticamente a DDI, Comité y Editor como herramienta de apoyo técnico no vinculante.
 
 ---
 

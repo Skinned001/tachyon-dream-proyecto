@@ -708,7 +708,7 @@ export interface PortalPublicContentDTO {
 // Devuelve featuredEdition, pastEditions y hasta 12 novedades publicadas (fijadas primero).
 //
 // GET /api/portal/revistas — JWT; roles ADMIN y EDITOR.
-// POST /api/portal/revistas — JWT; roles ADMIN y EDITOR. Multipart/form-data: pdf (obligatorio, max 50 MB), cover (imagen opcional), title, editionLabel, summary?, publishedDate?, isFeatured, isPublished.
+// POST /api/portal/revistas — JWT; roles ADMIN y EDITOR. Multipart/form-data: pdf (obligatorio, max 100 MB), cover (imagen opcional), title, editionLabel, summary?, publishedDate?, isFeatured, isPublished.
 // PATCH /api/portal/revistas/:id — JWT; roles ADMIN y EDITOR. Actualiza metadatos, publicación o edición protagonista.
 // DELETE /api/portal/revistas/:id — JWT; roles ADMIN y EDITOR. Elimina registro y archivos asociados en /uploads/portal/.
 //

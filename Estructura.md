@@ -1,4 +1,4 @@
-# Estructura del Proyecto (`develop-laprida`)
+# Estructura del Proyecto (`main` — v1.0)
 
 ```text
 hief-journal/
@@ -144,7 +144,7 @@ hief-journal/
 
 ---
 
-## Módulos y flujos implementados en `develop-laprida`
+## Módulos y flujos implementados en v1.0 (`main`)
 
 ### 1. Flujo editorial completo de manuscritos (`/api/articulos`)
 
