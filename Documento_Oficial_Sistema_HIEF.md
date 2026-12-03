@@ -55,7 +55,7 @@ El desarrollo se ejecutó bajo un enfoque de **Desarrollo Guiado por Especificac
 
 ### 3.5 Gestión de Contenidos, Notificaciones, Métricas, Auditoría e IA
 - **Documentos Institucionales (`/recursos-biblioteca`):** carga y baja de manuales, protocolos, guías clínicas y normativas en PDF (hasta 20 MB) con control de visibilidad.
-- **Gestión del Portal (`/gestion-portal`):** administración de ediciones completas de la Revista Oficial HIEF (PDF hasta 50 MB + portada) y publicación de novedades institucionales.
+- **Gestión del Portal (`/gestion-portal`):** administración y edición de ediciones completas de la Revista Oficial HIEF (PDF hasta 100 MB + portada) y publicación de novedades institucionales.
 - **Notificaciones Responsivas (`/notificaciones` y campana global):** avisos en tiempo real por cambios editoriales, resultados de análisis IA, convocatorias, registros pendientes y pedidos de restablecimiento de contraseña, con redirección directa al artículo o sección pertinente según rol y preferencia de silenciamiento de convocatorias.
 - **Métricas Analíticas (`/admin/metricas`):** tablero visual con registros de vistas y descargas (incluyendo accesos anónimos desde la biblioteca pública), distribución de artículos por estado, actividad por especialidad y tiempos promedio de revisión.
 - **Auditoría Inmutable (`/admin/auditoria`):** registro cronológico filtrable y paginado de todas las acciones administrativas, de seguridad y editoriales.
@@ -99,7 +99,7 @@ Para delimitar con precisión el alcance formal del proyecto, se establecen los 
 6. **Límites de formato y tamaño de archivos:**
    - Manuscritos científicos: solo PDF, máximo **10 MB**.
    - Manuales y documentos de biblioteca: solo PDF, máximo **20 MB**.
-   - Ediciones completas de la Revista Oficial HIEF: solo PDF, máximo **50 MB**.
+   - Ediciones completas de la Revista Oficial HIEF: solo PDF, máximo **100 MB**.
    - Credenciales de registro y fotografías de perfil: formatos de imagen/PDF autorizados hasta **5 MB**.
 7. **Funcionalidades fuera del alcance de esta versión (v1.0):**
    - Asignación automática de identificadores **DOI** (Crossref/DataCite) o cosechado OAI-PMH.

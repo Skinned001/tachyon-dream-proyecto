@@ -56,7 +56,7 @@ const storage = multer.diskStorage({
 
 export const uploadRevistaFiles = multer({
   storage,
-  limits: { fileSize: 50 * 1024 * 1024 },
+  limits: { fileSize: 100 * 1024 * 1024 },
   fileFilter: (_req, file, callback) => {
     if (file.fieldname === 'pdf') {
       if (!isPdfFile(file)) {

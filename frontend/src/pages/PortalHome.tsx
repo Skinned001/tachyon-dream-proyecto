@@ -39,6 +39,7 @@ import {
 import {
   getPortalFileUrl,
   getPortalPublicContent,
+  type PortalNovedad,
   type PortalPublicContent,
   type RevistaEdicion,
 } from '../api/portal.api';
@@ -96,6 +97,9 @@ export function PortalHome() {
   const [loadingConvocatorias, setLoadingConvocatorias] = useState(true);
   const [convocatoriaError, setConvocatoriaError] = useState('');
   const [showAllPastEditions, setShowAllPastEditions] = useState(false);
+  const [selectedNovedad, setSelectedNovedad] = useState<PortalNovedad | null>(
+    null,
+  );
   const [convocatoriaParaParticipar, setConvocatoriaParaParticipar] =
     useState<Convocatoria | null>(null);
   const [savedArticleIds, setSavedArticleIds] = useState<number[]>([]);
@@ -763,39 +767,115 @@ export function PortalHome() {
                   <h3 className="font-editorial mt-3 text-xl leading-snug text-[#102f2d]">
                     {item.title}
                   </h3>
-                  <p className="mt-2.5 flex-1 text-sm leading-relaxed text-[#35534d]">
+                  <p className="mt-2.5 line-clamp-4 flex-1 whitespace-pre-line text-sm leading-relaxed text-[#35534d]">
                     {item.summary}
                   </p>
-                  {(item.attachmentUrl || item.externalLink) && (
-                    <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-[#e3eee9] pt-4">
-                      {item.attachmentUrl && (
-                        <a
-                          href={getPortalFileUrl(item.attachmentUrl)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#087d70] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#07584f]"
-                        >
-                          <FileText size={14} /> Ver documento PDF
-                        </a>
-                      )}
-                      {item.externalLink && (
-                        <a
-                          href={item.externalLink}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#b9d8ca] px-3 py-1.5 text-xs font-semibold text-[#102f2d] hover:bg-[#edf6f2]"
-                        >
-                          Más información <ExternalLink size={13} />
-                        </a>
-                      )}
-                    </div>
-                  )}
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#e3eee9] pt-4">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedNovedad(item)}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#087d70] transition hover:text-[#07584f] hover:underline"
+                    >
+                      Leer completo <ArrowRight size={13} />
+                    </button>
+                    {(item.attachmentUrl || item.externalLink) && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {item.attachmentUrl && (
+                          <a
+                            href={getPortalFileUrl(item.attachmentUrl)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#087d70] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#07584f]"
+                          >
+                            <FileText size={14} /> PDF
+                          </a>
+                        )}
+                        {item.externalLink && (
+                          <a
+                            href={item.externalLink}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#b9d8ca] px-3 py-1.5 text-xs font-semibold text-[#102f2d] hover:bg-[#edf6f2]"
+                          >
+                            Enlace <ExternalLink size={13} />
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </article>
             ))}
           </div>
         </section>
       )}
+
+      <Modal
+        isOpen={selectedNovedad !== null}
+        onClose={() => setSelectedNovedad(null)}
+        title={selectedNovedad?.title ?? 'Comunicado'}
+      >
+        {selectedNovedad && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-[#e6f5ee] px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-[#07584f]">
+                {selectedNovedad.category}
+              </span>
+              <span className="text-xs text-[#526e68]">
+                {new Intl.DateTimeFormat('es-AR', {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                }).format(new Date(selectedNovedad.createdAt))}
+              </span>
+            </div>
+
+            {selectedNovedad.imageUrl && (
+              <img
+                src={getPortalFileUrl(selectedNovedad.imageUrl)}
+                alt={selectedNovedad.title}
+                className="max-h-64 w-full rounded-xl border border-[#cfe4dc] object-cover"
+              />
+            )}
+
+            <div className="max-h-[50dvh] overflow-y-auto pr-1 text-sm leading-relaxed text-[#244f47]">
+              <p className="whitespace-pre-line">{selectedNovedad.summary}</p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e3eee9] pt-4">
+              <div className="flex flex-wrap items-center gap-2">
+                {selectedNovedad.attachmentUrl && (
+                  <a
+                    href={getPortalFileUrl(selectedNovedad.attachmentUrl)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#087d70] px-4 py-2 text-xs font-semibold text-white hover:bg-[#07584f]"
+                  >
+                    <FileText size={14} /> Ver documento PDF
+                  </a>
+                )}
+                {selectedNovedad.externalLink && (
+                  <a
+                    href={selectedNovedad.externalLink}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#b9d8ca] px-4 py-2 text-xs font-semibold text-[#102f2d] hover:bg-[#edf6f2]"
+                  >
+                    Más información <ExternalLink size={13} />
+                  </a>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedNovedad(null)}
+                className="rounded-xl border border-[#cfe4dc] bg-[#f4faf7] px-4 py-2 text-xs font-semibold text-[#173d3b] hover:bg-[#e7f4ee]"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <section
         id="convocatorias-abiertas"

@@ -34,6 +34,8 @@ import { formatDateTime } from '../utils/formatDate';
 const fieldClassName =
   'w-full rounded-xl border border-[#cfe0d9] bg-white px-3.5 py-2.5 text-sm text-[#173d3b] outline-none transition focus:border-[#087d70] focus:ring-4 focus:ring-[#087d70]/10';
 
+const MAX_REVISTA_PDF_BYTES = 100 * 1024 * 1024;
+
 const novedadCategories: { value: PortalNovedadCategory; label: string }[] = [
   { value: 'NOVEDAD', label: 'Novedad' },
   { value: 'JORNADA', label: 'Jornada / Evento' },
@@ -145,6 +147,10 @@ export function GestionPortal() {
     }
     if (!pdfFile) {
       setError('Debes adjuntar el archivo PDF completo de la revista.');
+      return;
+    }
+    if (pdfFile.size > MAX_REVISTA_PDF_BYTES) {
+      setError('El PDF de la revista no puede superar los 100 MB.');
       return;
     }
 
@@ -304,6 +310,10 @@ export function GestionPortal() {
 
     if (!editRevistaTitle.trim() || !editEditionLabel.trim()) {
       setError('El título y el número de edición son obligatorios.');
+      return;
+    }
+    if (editPdfFile && editPdfFile.size > MAX_REVISTA_PDF_BYTES) {
+      setError('El PDF de la revista no puede superar los 100 MB.');
       return;
     }
 
@@ -496,7 +506,7 @@ export function GestionPortal() {
               <div className="grid gap-4 md:grid-cols-2">
                 <label className="block">
                   <span className="mb-1.5 block text-sm font-semibold text-[#244f47]">
-                    PDF de la revista (máx. 40 MB) <span className="text-red-600">*</span>
+                    PDF de la revista (máx. 100 MB) <span className="text-red-600">*</span>
                   </span>
                   <input
                     ref={pdfInputRef}
@@ -1033,7 +1043,7 @@ export function GestionPortal() {
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold text-[#244f47]">
-                  Reemplazar PDF (opcional)
+                  Reemplazar PDF (máx. 100 MB, opcional)
                 </span>
                 <input
                   type="file"
