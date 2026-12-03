@@ -77,12 +77,10 @@ el corpus interno HIEF (`uploads/articles/` publicados y `uploads/library/`
 públicos) y las APIs científicas gratuitas (`OpenAlex`, `Crossref`, `Europe PMC`,
 solo con frases clave sanitizadas). El informe se guarda por versión para consulta
 de `DDI`, `COMITE` asignado, `EDITOR` y `ADMIN`, quienes además reciben una
-notificación con el resumen de resultados.
+notificación con el resumen de resultados y pueden volver a dispararlo desde el
+expediente del artículo.
 
-La sección **Análisis de similitud** (`/analisis-similitud`) sigue disponible como
-herramienta de prueba manual para `DDI`, `COMITE`, `EDITOR` y `ADMIN` con el ejemplo
-sintético incluido, hasta cinco PDFs propios de referencia o el modo `corpus`. El
-análisis es de apoyo editorial, no determina plagio ni modifica el estado editorial.
+El análisis es de apoyo editorial, no determina plagio ni modifica el estado editorial.
 No cargues información sensible de pacientes.
 
 ## Configuración de la base de datos del backend

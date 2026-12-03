@@ -1,10 +1,25 @@
 import axiosClient from './axiosClient';
-import type {
-  OpenWebStatus,
-  SimilarityFinding,
-  SimilaritySourceMode,
-} from './ai.api';
 import type { ApiResponse } from '../types/api.types';
+
+export type SimilaritySourceMode = 'demo' | 'uploaded' | 'corpus';
+export type SimilarityMatchType = 'exact' | 'lexical';
+export type OpenWebStatus = 'disabled' | 'not_configured' | 'active';
+
+export interface SimilarityFinding {
+  sourceLabel: string;
+  sourcePage: number;
+  targetPage: number;
+  excerpt: string;
+  sourceExcerpt?: string;
+  matchedTokens: number;
+  matchType: SimilarityMatchType;
+  similarityScore: number;
+  provider: string;
+  sourceUrl?: string | null;
+  doi?: string | null;
+  year?: number | null;
+  isCited?: boolean;
+}
 
 export type ArticleState =
   | 'BORRADOR'

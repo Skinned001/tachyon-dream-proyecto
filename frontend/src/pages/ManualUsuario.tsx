@@ -99,7 +99,6 @@ const roleGuides: RoleGuide[] = [
     ],
     shortcuts: [
       { label: 'Abrir Mesa de Entrada', to: '/mesa-entrada' },
-      { label: 'Análisis de Similitud', to: '/analisis-similitud' },
     ],
   },
   {
@@ -128,7 +127,6 @@ const roleGuides: RoleGuide[] = [
     ],
     shortcuts: [
       { label: 'Abrir Panel de Revisión', to: '/revisiones' },
-      { label: 'Análisis de Similitud', to: '/analisis-similitud' },
     ],
   },
   {
@@ -162,7 +160,6 @@ const roleGuides: RoleGuide[] = [
     ],
     shortcuts: [
       { label: 'Ir al Panel del Editor', to: '/editor' },
-      { label: 'Análisis de Similitud', to: '/analisis-similitud' },
       { label: 'Gestionar Convocatorias', to: '/convocatorias' },
       { label: 'Portal y Revista', to: '/gestion-portal' },
       { label: 'Ver Estadísticas', to: '/admin/metricas' },
