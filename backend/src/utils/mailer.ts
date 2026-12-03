@@ -12,6 +12,13 @@ interface AccountStatusEmailParams {
   enabled: boolean;
 }
 
+interface PasswordResetEmailParams {
+  to: string;
+  name: string;
+  username: string;
+  temporaryPassword: string;
+}
+
 const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (character) => {
     const entities: Record<string, string> = {
@@ -145,3 +152,53 @@ export const sendDeactivationEmail = (
   to: string,
   name: string,
 ): Promise<void> => sendAccountStatusEmail({ to, name, enabled: false });
+
+export const sendPasswordResetEmail = async ({
+  to,
+  name,
+  username,
+  temporaryPassword,
+}: PasswordResetEmailParams): Promise<void> => {
+  const { host, port, user, pass, from } = getMailConfig();
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+  });
+  const safeName = escapeHtml(name);
+  const safeUsername = escapeHtml(username);
+  const safePassword = escapeHtml(temporaryPassword);
+
+  const subject = 'Tu contraseña ha sido restablecida - Revista HIEF';
+  const text = `Hola ${name}, un administrador restableció tu contraseña en Revista HIEF. Usuario: ${username}. Contraseña temporal: ${temporaryPassword}. Al iniciar sesión deberás cambiarla por una clave personal. Si no solicitaste este cambio, contacta de inmediato al administrador del sistema.`;
+  const html = `<div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e5e7eb; border-radius: 8px;">
+    <h2 style="color: #087d70;">Restablecimiento de contraseña - Revista HIEF</h2>
+    <p>Hola <strong>${safeName}</strong>,</p>
+    <p>Un administrador restableció tu contraseña de acceso. Tus credenciales temporales son:</p>
+    <div style="background: #f4faf7; border: 1px solid #cfe4dc; border-radius: 8px; padding: 14px; margin: 16px 0;">
+      <p style="margin: 0 0 6px 0;"><strong>Usuario:</strong> ${safeUsername}</p>
+      <p style="margin: 0;"><strong>Contraseña temporal:</strong> <code style="font-size: 14px; background: #ffffff; padding: 2px 6px; border-radius: 4px; border: 1px solid #d5e6df;">${safePassword}</code></p>
+    </div>
+    <p>Por seguridad, al iniciar sesión el sistema te pedirá definir una nueva contraseña personal.</p>
+    <p style="font-size: 12px; color: #6b7280;">Si no solicitaste este cambio, contacta de inmediato al equipo administrador.</p>
+  </div>`;
+
+  try {
+    await transporter.sendMail({
+      from,
+      to,
+      subject,
+      text,
+      html,
+    });
+  } catch (error: unknown) {
+    console.error(
+      'Error de SMTP:',
+      error instanceof Error ? error.message : String(error),
+    );
+    throw error;
+  } finally {
+    transporter.close();
+  }
+};

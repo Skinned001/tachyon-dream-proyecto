@@ -3,6 +3,10 @@ import { Op } from 'sequelize';
 import { signToken, type AuthTokenPayload } from '../../config/jwt.js';
 import { sequelize } from '../../config/database.js';
 import { registrarAuditoria } from '../../services/auditoria.service.js';
+import {
+  assertEmailDomainCanReceiveMail,
+  EmailDomainValidationError,
+} from '../../utils/emailDomain.js';
 import { Convocatoria } from '../editorial/Convocatoria.model.js';
 import { Especialidad } from '../especialidades/Especialidad.model.js';
 import { Notificacion } from '../notificaciones/Notificacion.model.js';
@@ -69,6 +73,15 @@ export class AuthService {
     input: RegisterRequest,
     credentialFilename?: string,
   ): Promise<void> {
+    try {
+      await assertEmailDomainCanReceiveMail(input.email);
+    } catch (error: unknown) {
+      if (error instanceof EmailDomainValidationError) {
+        throw new AuthError(400, error.message);
+      }
+      throw error;
+    }
+
     await sequelize.transaction(async (transaction) => {
       const duplicate = await Usuario.findOne({
         where: {

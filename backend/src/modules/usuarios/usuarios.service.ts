@@ -3,6 +3,10 @@ import bcrypt from 'bcryptjs';
 import { Op, type Transaction } from 'sequelize';
 import { sequelize } from '../../config/database.js';
 import type { ApprovalEmailRecipient } from '../../config/email.js';
+import {
+  assertEmailDomainCanReceiveMail,
+  EmailDomainValidationError,
+} from '../../utils/emailDomain.js';
 import { Especialidad } from '../especialidades/Especialidad.model.js';
 import { Convocatoria } from '../editorial/Convocatoria.model.js';
 import { Notificacion } from '../notificaciones/Notificacion.model.js';
@@ -350,6 +354,15 @@ export class UsuariosService {
   async create(
     input: CreateUsuarioData,
   ): Promise<{ user: UsuarioDTO; temporaryPassword: string }> {
+    try {
+      await assertEmailDomainCanReceiveMail(input.email);
+    } catch (error: unknown) {
+      if (error instanceof EmailDomainValidationError) {
+        throw new UsuariosError(400, error.message);
+      }
+      throw error;
+    }
+
     return sequelize.transaction(async (transaction) => {
       const duplicate = await Usuario.findOne({
         where: {
@@ -429,6 +442,17 @@ export class UsuariosService {
     input: UpdateUsuarioData,
     requesterId: number,
   ): Promise<{ user: UsuarioDTO; activated: boolean; deactivated: boolean }> {
+    if (input.email !== undefined) {
+      try {
+        await assertEmailDomainCanReceiveMail(input.email);
+      } catch (error: unknown) {
+        if (error instanceof EmailDomainValidationError) {
+          throw new UsuariosError(400, error.message);
+        }
+        throw error;
+      }
+    }
+
     return sequelize.transaction(async (transaction) => {
       const usuario = await Usuario.findByPk(id, { transaction });
       if (!usuario) {
@@ -561,7 +585,16 @@ export class UsuariosService {
     });
   }
 
-  async resetPassword(id: number): Promise<{ temporaryPassword: string }> {
+  async resetPassword(id: number): Promise<{
+    temporaryPassword: string;
+    user: {
+      id: number;
+      email: string;
+      first_name: string;
+      last_name: string;
+      username: string;
+    };
+  }> {
     const usuario = await findUsuarioOrThrow(id);
     const temporaryPassword = createTemporaryPassword();
     usuario.password = await bcrypt.hash(temporaryPassword, 10);
@@ -570,6 +603,15 @@ export class UsuariosService {
     usuario.locked_until = null;
     await usuario.save();
 
-    return { temporaryPassword };
+    return {
+      temporaryPassword,
+      user: {
+        id: usuario.id,
+        email: usuario.email,
+        first_name: usuario.first_name,
+        last_name: usuario.last_name,
+        username: usuario.username,
+      },
+    };
   }
 }
