@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  Bot,
   CheckCircle2,
   CheckSquare,
   FileSearch,
@@ -10,6 +11,7 @@ import {
   HelpCircle,
   Inbox,
   ShieldCheck,
+  Sparkles,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -50,7 +52,7 @@ const roleGuides: RoleGuide[] = [
       {
         title: 'Postulá tu manuscrito (v1)',
         description:
-          'Entrá en Mis Artículos, elegí una convocatoria ABIERTA, completá título, resumen, especialidad y adjuntá el PDF (máx. 10 MB).',
+          'Entrá en Mis Artículos, elegí una convocatoria ABIERTA, completá título, resumen, especialidad, coautores (con autoguardado automático) y adjuntá el PDF (máx. 10 MB).',
       },
       {
         title: 'Seguí el estado en tiempo real',
@@ -79,12 +81,17 @@ const roleGuides: RoleGuide[] = [
     badge: 'Mesa de Entrada',
     icon: Inbox,
     summary:
-      'Realizá la evaluación inicial de pertinencia de los trabajos recibidos y derivá cada expediente al Comité Científico.',
+      'Realizá la evaluación inicial de pertinencia de los trabajos recibidos, consultá el análisis automático de similitud IA y derivá cada expediente al Comité Científico.',
     steps: [
       {
         title: 'Revisá los ingresos pendientes',
         description:
-          'En Mesa de Entrada aparecen los manuscritos nuevos en estado PENDIENTE junto a su PDF y metadatos.',
+          'En Mesa de Entrada aparecen los manuscritos nuevos en estado PENDIENTE junto a su PDF, metadatos y coautores.',
+      },
+      {
+        title: 'Consultá la asistencia por IA',
+        description:
+          'Al ingresar un manuscrito (o v2+), el sistema ejecuta un análisis automático de similitud contra el Corpus HIEF y bases científicas abiertas. Si fallara o quedara pendiente, podés presionar "Re-analizar" o abrir Similitud IA.',
       },
       {
         title: 'Rechazo en escritorio (si no aplica)',
@@ -99,7 +106,7 @@ const roleGuides: RoleGuide[] = [
     ],
     shortcuts: [
       { label: 'Abrir Mesa de Entrada', to: '/mesa-entrada' },
-      { label: 'Análisis de Similitud', to: '/analisis-similitud' },
+      { label: 'Similitud IA', to: '/analisis-similitud' },
     ],
   },
   {
@@ -108,27 +115,32 @@ const roleGuides: RoleGuide[] = [
     badge: 'Evaluación por pares',
     icon: CheckSquare,
     summary:
-      'Evaluá los manuscritos asignados de forma confidencial y emití tu dictamen fundamentado.',
+      'Evaluá los manuscritos asignados de forma confidencial, apoyate en el reporte de similitud asistido por IA y emití tu dictamen fundamentado.',
     steps: [
       {
         title: 'Consultá tu bandeja de revisión',
         description:
-          'En Panel de Revisión solo ves los manuscritos asignados a tu cuenta, con acceso directo al PDF de cada versión.',
+          'En Panel de Revisión solo ves los manuscritos asignados a tu cuenta (con identidad del autor oculta por doble ciego) y acceso al PDF de cada versión.',
       },
       {
-        title: 'Emití tu dictamen',
+        title: 'Apoyate en el reporte de Similitud IA',
         description:
-          'Elegí Aprobar, Aprobar con correcciones o Rechazar, escribí tus comentarios y agregá observaciones puntuales.',
+          'Dentro de cada expediente encontrás la tarjeta de Análisis de similitud con coincidencias literales, similitud léxica (%), citas en bibliografía y enlace a fuentes. También podés hacer comparaciones libres en Similitud IA.',
+      },
+      {
+        title: 'Emití tu dictamen fundamentado',
+        description:
+          'Elegí Aprobar, Aprobar con correcciones o Rechazar, escribí tus comentarios y agregá observaciones puntuales para el autor.',
       },
       {
         title: 'Verificación de versiones corregidas',
         description:
-          'Cuando el autor sube v2+, recibís una notificación para verificar los ajustes y confirmar la aprobación final.',
+          'Cuando el autor sube v2+, recibís una notificación y un nuevo análisis IA automático para verificar los ajustes y confirmar la aprobación final.',
       },
     ],
     shortcuts: [
       { label: 'Abrir Panel de Revisión', to: '/revisiones' },
-      { label: 'Análisis de Similitud', to: '/analisis-similitud' },
+      { label: 'Similitud IA', to: '/analisis-similitud' },
     ],
   },
   {
@@ -137,12 +149,12 @@ const roleGuides: RoleGuide[] = [
     badge: 'Publicación y Portal',
     icon: FileUp,
     summary:
-      'Publicá manuscritos aprobados, administrá convocatorias, documentos de biblioteca, la Revista Oficial HIEF y estadísticas.',
+      'Publicá manuscritos aprobados (con control final y respaldo IA), administrá convocatorias, documentos de biblioteca, la Revista Oficial HIEF y estadísticas.',
     steps: [
       {
         title: 'Publicá o retirá artículos',
         description:
-          'En Panel del Editor cargá número de edición, DOI o palabras clave y publicá en el portal. Para retirar una publicación se solicita motivo y contraseña.',
+          'En Panel del Editor revisá el historial completo (incluyendo el análisis IA), cargá número de edición, DOI o palabras clave y publicá al instante. Retirar exige motivo y contraseña.',
       },
       {
         title: 'Gestioná Convocatorias v2',
@@ -150,9 +162,9 @@ const roleGuides: RoleGuide[] = [
           'Creá múltiples convocatorias simultáneas (Borrador, Programada o Abierta). Editar fechas o finalizar antes de tiempo requiere confirmar contraseña.',
       },
       {
-        title: 'Administrá Revista Oficial y Biblioteca',
+        title: 'Administrá Revista Oficial y Portada',
         description:
-          'Subí ediciones completas de la Revista HIEF y novedades desde Portal y Revista, y manuales/protocolos desde Documentos.',
+          'Subí o editá ediciones completas de la Revista HIEF (PDF hasta 100 MB) y avisos de portada desde Portal y Revista, y manuales/protocolos desde Documentos.',
       },
       {
         title: 'Consultá Estadísticas',
@@ -162,7 +174,7 @@ const roleGuides: RoleGuide[] = [
     ],
     shortcuts: [
       { label: 'Ir al Panel del Editor', to: '/editor' },
-      { label: 'Análisis de Similitud', to: '/analisis-similitud' },
+      { label: 'Similitud IA', to: '/analisis-similitud' },
       { label: 'Gestionar Convocatorias', to: '/convocatorias' },
       { label: 'Portal y Revista', to: '/gestion-portal' },
       { label: 'Ver Estadísticas', to: '/admin/metricas' },
@@ -174,12 +186,17 @@ const roleGuides: RoleGuide[] = [
     badge: 'Gobierno del sistema',
     icon: ShieldCheck,
     summary:
-      'Control total sobre cuentas, solicitudes de registro, especialidades médicas, auditoría inmutable y operación general.',
+      'Control total sobre cuentas, solicitudes de registro, restablecimientos de clave, especialidades médicas, auditoría inmutable y supervisión editorial/IA.',
     steps: [
       {
         title: 'Aprobá solicitudes y gestioná usuarios',
         description:
-          'En Usuarios revisá la credencial adjunta de quienes se registran, aprobá o rechazá solicitudes, cambiá roles o deshabilitá cuentas en tiempo real.',
+          'En Usuarios revisá la credencial adjunta y convocatoria de postulación, consultá la ficha Ver detalles, atendé pedidos de "¿Olvidaste tu contraseña?" o deshabilitá cuentas en tiempo real.',
+      },
+      {
+        title: 'Supervisá el flujo editorial y la asistencia IA',
+        description:
+          'Tenés acceso completo a Mesa de Entrada, Panel de Revisión, Panel del Editor y Similitud IA para destrabar expedientes o re-ejecutar análisis si hace falta.',
       },
       {
         title: 'Mantené el catálogo de Especialidades',
@@ -194,6 +211,7 @@ const roleGuides: RoleGuide[] = [
     ],
     shortcuts: [
       { label: 'Administrar Usuarios', to: '/admin/usuarios' },
+      { label: 'Similitud IA', to: '/analisis-similitud' },
       { label: 'Ver Especialidades', to: '/admin/especialidades' },
       { label: 'Abrir Auditoría', to: '/admin/auditoria' },
       { label: 'Ver Estadísticas', to: '/admin/metricas' },
@@ -201,14 +219,45 @@ const roleGuides: RoleGuide[] = [
   },
 ];
 
+const aiFeatures = [
+  {
+    title: 'Análisis automático en cada envío',
+    description:
+      'Al enviar un manuscrito (v1) o una versión corregida (v2+), el microservicio IA lo analiza en segundo plano y adjunta el reporte directo al expediente.',
+  },
+  {
+    title: 'Fuentes consultadas con privacidad',
+    description:
+      'Compara contra el Corpus interno del HIEF y bases científicas abiertas (OpenAlex, Crossref y Europe PMC) enviando solo frases clave breves, nunca el PDF completo.',
+  },
+  {
+    title: 'Lectura del reporte y comparación libre',
+    description:
+      'Distingue coincidencias literales, similitudes léxicas (%), si el fragmento figura citado y páginas exactas. En Similitud IA también podés comparar contra hasta 5 PDFs propios.',
+  },
+  {
+    title: 'Asistencia no vinculante',
+    description:
+      'La IA es una herramienta de apoyo preliminar para DDI, Comité y Editor: nunca aprueba, rechaza ni emite dictámenes de plagio de forma automática.',
+  },
+];
+
 const faqs = [
+  {
+    q: '¿La Inteligencia Artificial decide si un manuscrito se aprueba o rechaza?',
+    a: 'No. El análisis de similitud IA es solo un apoyo técnico preliminar para DDI, Comité y Editor. Toda admisión, observación o dictamen es 100% humano y justificado.',
+  },
+  {
+    q: '¿Se envía el PDF completo o datos privados al consultar APIs científicas?',
+    a: 'No. Al consultar bases abiertas (OpenAlex, Crossref, Europe PMC) el servicio extrae únicamente frases técnicas breves como búsqueda, sin subir el PDF ni datos identificatorios.',
+  },
   {
     q: '¿El autor puede saber quién revisó su manuscrito?',
     a: 'No. Para garantizar objetividad, al autor se le muestran únicamente etiquetas anónimas ("Revisor 1", "Revisor 2", "Revisor 3").',
   },
   {
     q: '¿Qué pasa si subo una versión corregida (v2)?',
-    a: 'Se crea una nueva versión inmutable en el historial sin borrar v1, y el expediente vuelve directamente al mismo Comité asignado.',
+    a: 'Se crea una nueva versión inmutable en el historial sin borrar v1, se re-ejecuta el análisis IA y el expediente vuelve al Comité asignado.',
   },
   {
     q: '¿Por qué me pide contraseña al editar una convocatoria o retirar un artículo?',
@@ -381,6 +430,60 @@ export function ManualUsuario() {
         </div>
       </section>
 
+      {/* Sección dedicada: Revisión y asistencia con IA */}
+      {(user?.role === 'DDI' ||
+        user?.role === 'COMITE' ||
+        user?.role === 'EDITOR' ||
+        user?.role === 'ADMIN') && (
+        <section className="rounded-2xl border border-[#b9e2d2] bg-[#f1faf6] p-6 shadow-sm md:p-8">
+          <div className="flex flex-col justify-between gap-4 border-b border-[#cfe4dc] pb-5 md:flex-row md:items-center">
+            <div className="flex items-start gap-3.5">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#087d70] text-white">
+                <Bot size={24} />
+              </span>
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#087d70]">
+                  <Sparkles size={13} /> Apoyo editorial inteligente
+                </span>
+                <h3 className="font-editorial mt-0.5 text-2xl text-[#102f2d]">
+                  Revisión y Asistencia con Inteligencia Artificial
+                </h3>
+                <p className="mt-1 max-w-2xl text-sm text-[#35534d]">
+                  El sistema integra análisis de similitud textual para asistir la revisión científica sin reemplazar el criterio humano.
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/analisis-similitud"
+              className="inline-flex w-fit shrink-0 items-center gap-2 rounded-xl bg-[#087d70] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#07584f]"
+            >
+              Abrir Similitud IA <ArrowRight size={15} />
+            </Link>
+          </div>
+
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
+            {aiFeatures.map((item, idx) => (
+              <article
+                key={item.title}
+                className="rounded-2xl border border-[#d5e6df] bg-white p-5"
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#dff3ea] text-xs font-bold text-[#07584f]">
+                    {idx + 1}
+                  </span>
+                  <h4 className="text-base font-bold text-[#102f2d]">
+                    {item.title}
+                  </h4>
+                </div>
+                <p className="mt-2 text-sm leading-relaxed text-[#35534d]">
+                  {item.description}
+                </p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Flujo resumido y Preguntas frecuentes */}
       <section className="grid gap-6 lg:grid-cols-[1fr_1.15fr]">
         <div className="rounded-2xl border border-[#d5e6df] bg-white p-6 shadow-sm">
@@ -392,9 +495,9 @@ export function ManualUsuario() {
           </div>
           <ol className="mt-4 space-y-3">
             {[
-              ['1. Envío (Autor)', 'Sube v1 en una convocatoria abierta → queda PENDIENTE.'],
-              ['2. Mesa de Entrada (DDI)', 'Valida pertinencia y asigna 1 o 3 revisores del Comité.'],
-              ['3. Revisión (Comité)', 'Votación por mayoría con devoluciones anónimas; permite ronda de correcciones v2+.'],
+              ['1. Envío (Autor)', 'Sube v1 en una convocatoria abierta → queda PENDIENTE y se dispara el análisis IA automático.'],
+              ['2. Mesa de Entrada (DDI)', 'Valida pertinencia con el reporte IA a la vista y asigna 1 o 3 revisores del Comité.'],
+              ['3. Revisión (Comité)', 'Evaluación doble ciego apoyada por el reporte IA; votación por mayoría y ronda de correcciones v2+.'],
               ['4. Publicación (Editor)', 'Carga metadatos (edición/DOI) y lo publica en el Portal y la Biblioteca.'],
             ].map(([title, desc]) => (
               <li
