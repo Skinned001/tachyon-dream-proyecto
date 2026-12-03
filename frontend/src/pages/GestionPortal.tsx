@@ -6,6 +6,7 @@ import {
   EyeOff,
   Loader2,
   Newspaper,
+  Pencil,
   Pin,
   Star,
   Trash2,
@@ -27,6 +28,7 @@ import {
 } from '../api/portal.api';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { Modal } from '../components/ui/Modal';
 import { formatDateTime } from '../utils/formatDate';
 
 const fieldClassName =
@@ -77,6 +79,30 @@ export function GestionPortal() {
   const [confirmDeleteNovedadId, setConfirmDeleteNovedadId] = useState<number | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const attachmentInputRef = useRef<HTMLInputElement>(null);
+
+  // Edit modals state
+  const [editingRevista, setEditingRevista] = useState<RevistaEdicion | null>(null);
+  const [editRevistaTitle, setEditRevistaTitle] = useState('');
+  const [editEditionLabel, setEditEditionLabel] = useState('');
+  const [editRevistaSummary, setEditRevistaSummary] = useState('');
+  const [editPublishedDate, setEditPublishedDate] = useState('');
+  const [editIsFeatured, setEditIsFeatured] = useState(false);
+  const [editIsRevistaPublished, setEditIsRevistaPublished] = useState(true);
+  const [editPdfFile, setEditPdfFile] = useState<File | null>(null);
+  const [editCoverFile, setEditCoverFile] = useState<File | null>(null);
+  const [savingEditRevista, setSavingEditRevista] = useState(false);
+
+  const [editingNovedad, setEditingNovedad] = useState<PortalNovedad | null>(null);
+  const [editNovedadTitle, setEditNovedadTitle] = useState('');
+  const [editNovedadCategory, setEditNovedadCategory] =
+    useState<PortalNovedadCategory>('NOVEDAD');
+  const [editNovedadSummary, setEditNovedadSummary] = useState('');
+  const [editExternalLink, setEditExternalLink] = useState('');
+  const [editIsPinned, setEditIsPinned] = useState(false);
+  const [editIsNovedadPublished, setEditIsNovedadPublished] = useState(true);
+  const [editNovedadImage, setEditNovedadImage] = useState<File | null>(null);
+  const [editNovedadAttachment, setEditNovedadAttachment] = useState<File | null>(null);
+  const [savingEditNovedad, setSavingEditNovedad] = useState(false);
 
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -253,6 +279,100 @@ export function GestionPortal() {
       setError(err instanceof Error ? err.message : 'Error al eliminar la publicación.');
     } finally {
       setBusyNovedadId(null);
+    }
+  };
+
+  const openEditRevista = (revista: RevistaEdicion) => {
+    setError('');
+    setFeedback('');
+    setEditingRevista(revista);
+    setEditRevistaTitle(revista.title);
+    setEditEditionLabel(revista.editionLabel);
+    setEditRevistaSummary(revista.summary ?? '');
+    setEditPublishedDate(revista.publishedDate ? revista.publishedDate.slice(0, 10) : '');
+    setEditIsFeatured(revista.isFeatured);
+    setEditIsRevistaPublished(revista.isPublished);
+    setEditPdfFile(null);
+    setEditCoverFile(null);
+  };
+
+  const handleSaveEditRevista = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editingRevista) return;
+    setError('');
+    setFeedback('');
+
+    if (!editRevistaTitle.trim() || !editEditionLabel.trim()) {
+      setError('El título y el número de edición son obligatorios.');
+      return;
+    }
+
+    setSavingEditRevista(true);
+    try {
+      await updateRevistaEdicion(editingRevista.id, {
+        title: editRevistaTitle.trim(),
+        editionLabel: editEditionLabel.trim(),
+        summary: editRevistaSummary.trim() || null,
+        ...(editPublishedDate ? { publishedDate: editPublishedDate } : {}),
+        isFeatured: editIsFeatured,
+        isPublished: editIsRevistaPublished,
+        pdf: editPdfFile,
+        cover: editCoverFile,
+      });
+      setEditingRevista(null);
+      setFeedback('Edición de la Revista Oficial actualizada correctamente.');
+      await loadAll();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Error al actualizar la edición.');
+    } finally {
+      setSavingEditRevista(false);
+    }
+  };
+
+  const openEditNovedad = (novedad: PortalNovedad) => {
+    setError('');
+    setFeedback('');
+    setEditingNovedad(novedad);
+    setEditNovedadTitle(novedad.title);
+    setEditNovedadCategory(novedad.category);
+    setEditNovedadSummary(novedad.summary);
+    setEditExternalLink(novedad.externalLink ?? '');
+    setEditIsPinned(novedad.isPinned);
+    setEditIsNovedadPublished(novedad.isPublished);
+    setEditNovedadImage(null);
+    setEditNovedadAttachment(null);
+  };
+
+  const handleSaveEditNovedad = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editingNovedad) return;
+    setError('');
+    setFeedback('');
+
+    if (!editNovedadTitle.trim() || !editNovedadSummary.trim()) {
+      setError('El título y el contenido son obligatorios.');
+      return;
+    }
+
+    setSavingEditNovedad(true);
+    try {
+      await updatePortalNovedad(editingNovedad.id, {
+        title: editNovedadTitle.trim(),
+        category: editNovedadCategory,
+        summary: editNovedadSummary.trim(),
+        externalLink: editExternalLink.trim() || null,
+        isPinned: editIsPinned,
+        isPublished: editIsNovedadPublished,
+        image: editNovedadImage,
+        attachment: editNovedadAttachment,
+      });
+      setEditingNovedad(null);
+      setFeedback('Publicación de portada actualizada correctamente.');
+      await loadAll();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Error al actualizar la publicación.');
+    } finally {
+      setSavingEditNovedad(false);
     }
   };
 
@@ -507,6 +627,15 @@ export function GestionPortal() {
                       >
                         Ver PDF <ExternalLink size={13} />
                       </a>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={busyRevistaId !== null}
+                        onClick={() => openEditRevista(revista)}
+                        className="gap-1 px-2.5 py-1.5 text-xs text-[#07584f] hover:bg-[#e7f4ee]"
+                      >
+                        <Pencil size={13} /> Editar
+                      </Button>
                       {!revista.isFeatured && (
                         <Button
                           type="button"
@@ -760,6 +889,15 @@ export function GestionPortal() {
                         type="button"
                         variant="ghost"
                         disabled={busyNovedadId !== null}
+                        onClick={() => openEditNovedad(novedad)}
+                        className="gap-1 px-2.5 py-1.5 text-xs text-[#07584f] hover:bg-[#e7f4ee]"
+                      >
+                        <Pencil size={13} /> Editar
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={busyNovedadId !== null}
                         onClick={() =>
                           void handleToggleNovedad(novedad, {
                             isPinned: !novedad.isPinned,
@@ -830,6 +968,284 @@ export function GestionPortal() {
           </section>
         </div>
       )}
+
+      <Modal
+        isOpen={editingRevista !== null}
+        onClose={() => {
+          if (!savingEditRevista) setEditingRevista(null);
+        }}
+        title="Editar edición de Revista Oficial"
+      >
+        {editingRevista && (
+          <form className="space-y-4" onSubmit={(e) => void handleSaveEditRevista(e)}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block sm:col-span-2">
+                <span className="mb-1 block text-xs font-semibold text-[#244f47]">
+                  Título de la edición <span className="text-red-600">*</span>
+                </span>
+                <input
+                  required
+                  disabled={savingEditRevista}
+                  value={editRevistaTitle}
+                  onChange={(e) => setEditRevistaTitle(e.target.value)}
+                  className={fieldClassName}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-[#244f47]">
+                  Número / Volumen <span className="text-red-600">*</span>
+                </span>
+                <input
+                  required
+                  disabled={savingEditRevista}
+                  value={editEditionLabel}
+                  onChange={(e) => setEditEditionLabel(e.target.value)}
+                  className={fieldClassName}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-[#244f47]">
+                  Fecha de publicación
+                </span>
+                <input
+                  type="date"
+                  disabled={savingEditRevista}
+                  value={editPublishedDate}
+                  onChange={(e) => setEditPublishedDate(e.target.value)}
+                  className={fieldClassName}
+                />
+              </label>
+            </div>
+
+            <label className="block">
+              <span className="mb-1 block text-xs font-semibold text-[#244f47]">
+                Resumen editorial
+              </span>
+              <textarea
+                rows={3}
+                disabled={savingEditRevista}
+                value={editRevistaSummary}
+                onChange={(e) => setEditRevistaSummary(e.target.value)}
+                className={fieldClassName}
+              />
+            </label>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-[#244f47]">
+                  Reemplazar PDF (opcional)
+                </span>
+                <input
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  disabled={savingEditRevista}
+                  onChange={(e) => setEditPdfFile(e.currentTarget.files?.[0] ?? null)}
+                  className="block w-full cursor-pointer rounded-xl border border-dashed border-[#a9cbbd] bg-[#f7fbf9] px-3 py-2 text-xs text-[#385f56] file:mr-2 file:rounded-lg file:border-0 file:bg-[#dff2e9] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[#07584f]"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-[#244f47]">
+                  Reemplazar portada (opcional)
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={savingEditRevista}
+                  onChange={(e) => setEditCoverFile(e.currentTarget.files?.[0] ?? null)}
+                  className="block w-full cursor-pointer rounded-xl border border-dashed border-[#a9cbbd] bg-[#f7fbf9] px-3 py-2 text-xs text-[#385f56] file:mr-2 file:rounded-lg file:border-0 file:bg-[#dff2e9] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[#07584f]"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-5">
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#173d3b]">
+                <input
+                  type="checkbox"
+                  disabled={savingEditRevista}
+                  checked={editIsFeatured}
+                  onChange={(e) => setEditIsFeatured(e.target.checked)}
+                  className="h-4 w-4 rounded border-[#a9cbbd] text-[#087d70]"
+                />
+                Edición protagonista
+              </label>
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#173d3b]">
+                <input
+                  type="checkbox"
+                  disabled={savingEditRevista}
+                  checked={editIsRevistaPublished}
+                  onChange={(e) => setEditIsRevistaPublished(e.target.checked)}
+                  className="h-4 w-4 rounded border-[#a9cbbd] text-[#087d70]"
+                />
+                Visible al público
+              </label>
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-[#e3eee9] pt-3">
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={savingEditRevista}
+                onClick={() => setEditingRevista(null)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                isLoading={savingEditRevista}
+              >
+                Guardar cambios
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <Modal
+        isOpen={editingNovedad !== null}
+        onClose={() => {
+          if (!savingEditNovedad) setEditingNovedad(null);
+        }}
+        title="Editar publicación de portada"
+      >
+        {editingNovedad && (
+          <form className="space-y-4" onSubmit={(e) => void handleSaveEditNovedad(e)}>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label className="block sm:col-span-2">
+                <span className="mb-1 block text-xs font-semibold text-[#244f47]">
+                  Título <span className="text-red-600">*</span>
+                </span>
+                <input
+                  required
+                  disabled={savingEditNovedad}
+                  value={editNovedadTitle}
+                  onChange={(e) => setEditNovedadTitle(e.target.value)}
+                  className={fieldClassName}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-[#244f47]">
+                  Tipo
+                </span>
+                <select
+                  disabled={savingEditNovedad}
+                  value={editNovedadCategory}
+                  onChange={(e) =>
+                    setEditNovedadCategory(e.target.value as PortalNovedadCategory)
+                  }
+                  className={fieldClassName}
+                >
+                  {novedadCategories.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <label className="block">
+              <span className="mb-1 block text-xs font-semibold text-[#244f47]">
+                Contenido / Resumen <span className="text-red-600">*</span>
+              </span>
+              <textarea
+                required
+                rows={4}
+                disabled={savingEditNovedad}
+                value={editNovedadSummary}
+                onChange={(e) => setEditNovedadSummary(e.target.value)}
+                className={fieldClassName}
+              />
+            </label>
+
+            <label className="block">
+              <span className="mb-1 block text-xs font-semibold text-[#244f47]">
+                Enlace externo (opcional)
+              </span>
+              <input
+                type="url"
+                disabled={savingEditNovedad}
+                value={editExternalLink}
+                onChange={(e) => setEditExternalLink(e.target.value)}
+                placeholder="https://..."
+                className={fieldClassName}
+              />
+            </label>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-[#244f47]">
+                  Reemplazar imagen (opcional)
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={savingEditNovedad}
+                  onChange={(e) =>
+                    setEditNovedadImage(e.currentTarget.files?.[0] ?? null)
+                  }
+                  className="block w-full cursor-pointer rounded-xl border border-dashed border-[#a9cbbd] bg-[#f7fbf9] px-3 py-2 text-xs text-[#385f56] file:mr-2 file:rounded-lg file:border-0 file:bg-[#dff2e9] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[#07584f]"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-[#244f47]">
+                  Reemplazar PDF adjunto (opcional)
+                </span>
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  disabled={savingEditNovedad}
+                  onChange={(e) =>
+                    setEditNovedadAttachment(e.currentTarget.files?.[0] ?? null)
+                  }
+                  className="block w-full cursor-pointer rounded-xl border border-dashed border-[#a9cbbd] bg-[#f7fbf9] px-3 py-2 text-xs text-[#385f56] file:mr-2 file:rounded-lg file:border-0 file:bg-[#dff2e9] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[#07584f]"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-5">
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#173d3b]">
+                <input
+                  type="checkbox"
+                  disabled={savingEditNovedad}
+                  checked={editIsPinned}
+                  onChange={(e) => setEditIsPinned(e.target.checked)}
+                  className="h-4 w-4 rounded border-[#a9cbbd] text-[#087d70]"
+                />
+                Fijar en primer lugar
+              </label>
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#173d3b]">
+                <input
+                  type="checkbox"
+                  disabled={savingEditNovedad}
+                  checked={editIsNovedadPublished}
+                  onChange={(e) => setEditIsNovedadPublished(e.target.checked)}
+                  className="h-4 w-4 rounded border-[#a9cbbd] text-[#087d70]"
+                />
+                Visible en portada
+              </label>
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-[#e3eee9] pt-3">
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={savingEditNovedad}
+                onClick={() => setEditingNovedad(null)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                isLoading={savingEditNovedad}
+              >
+                Guardar cambios
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   );
 }

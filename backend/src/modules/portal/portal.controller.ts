@@ -20,6 +20,13 @@ const parseBoolean = (fallback: boolean) =>
     }, z.boolean())
     .default(fallback);
 
+const parseOptionalBoolean = () =>
+  z.preprocess((value) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (typeof value === 'boolean') return value;
+    return String(value).toLowerCase() === 'true' || value === '1';
+  }, z.boolean().optional());
+
 const createRevistaSchema = z.object({
   title: z.string().trim().min(1, 'El título es obligatorio.').max(255),
   editionLabel: z
@@ -38,12 +45,25 @@ const createRevistaSchema = z.object({
 });
 
 const updateRevistaSchema = z.object({
-  title: z.string().trim().min(1).max(255).optional(),
-  editionLabel: z.string().trim().min(1).max(100).optional(),
-  summary: z.string().trim().max(5000).nullable().optional(),
-  publishedDate: z.coerce.date().optional(),
-  isFeatured: z.boolean().optional(),
-  isPublished: z.boolean().optional(),
+  title: z.string().trim().min(1, 'El título no puede estar vacío.').max(255).optional(),
+  editionLabel: z
+    .string()
+    .trim()
+    .min(1, 'El número de edición no puede estar vacío.')
+    .max(100)
+    .optional(),
+  summary: z
+    .preprocess(
+      (value) => (value === '' ? null : value),
+      z.string().trim().max(5000).nullable().optional(),
+    ),
+  publishedDate: z.preprocess(
+    (value) =>
+      value === '' || value === null || value === undefined ? undefined : value,
+    z.coerce.date().optional(),
+  ),
+  isFeatured: parseOptionalBoolean(),
+  isPublished: parseOptionalBoolean(),
 });
 
 const createNovedadSchema = z.object({
@@ -66,23 +86,27 @@ const createNovedadSchema = z.object({
 });
 
 const updateNovedadSchema = z.object({
-  title: z.string().trim().min(1).max(255).optional(),
+  title: z.string().trim().min(1, 'El título no puede estar vacío.').max(255).optional(),
   category: z
     .enum(['NOVEDAD', 'JORNADA', 'COMUNICADO', 'DESTACADO'])
     .optional(),
-  summary: z.string().trim().min(1).max(5000).optional(),
+  summary: z.string().trim().min(1, 'El contenido no puede estar vacío.').max(5000).optional(),
   externalLink: z
-    .string()
-    .trim()
-    .max(500)
-    .nullable()
-    .optional()
-    .refine(
-      (value) => !value || /^https?:\/\//i.test(value),
-      'El enlace externo debe comenzar con http:// o https://',
+    .preprocess(
+      (value) => (value === '' ? null : value),
+      z
+        .string()
+        .trim()
+        .max(500)
+        .nullable()
+        .optional()
+        .refine(
+          (value) => !value || /^https?:\/\//i.test(value),
+          'El enlace externo debe comenzar con http:// o https://',
+        ),
     ),
-  isPublished: z.boolean().optional(),
-  isPinned: z.boolean().optional(),
+  isPublished: parseOptionalBoolean(),
+  isPinned: parseOptionalBoolean(),
 });
 
 const parseId = (raw: string): number | null => {
@@ -202,19 +226,35 @@ export class PortalController {
     res: Response<ApiResponse<RevistaEdicionDTO>>,
     next: NextFunction,
   ): Promise<void> => {
+    const fileMap = (req.files ?? {}) as Record<string, Express.Multer.File[]>;
+    const pdfFile = fileMap.pdf?.[0];
+    const coverFile = fileMap.cover?.[0];
+    const uploadedFiles = [pdfFile, coverFile].filter(
+      (f): f is Express.Multer.File => Boolean(f),
+    );
+
     const id = parseId(req.params.id);
     if (!id) {
+      await cleanupFiles(uploadedFiles);
       res.status(400).json({ success: false, error: 'ID inválido.' });
       return;
     }
     const parsed = updateRevistaSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ success: false, error: 'Datos inválidos.' });
+      await cleanupFiles(uploadedFiles);
+      res.status(400).json({
+        success: false,
+        error: parsed.error.issues[0]?.message ?? 'Datos inválidos.',
+      });
       return;
     }
 
     try {
-      const data = await this.service.updateRevista(id, parsed.data);
+      const data = await this.service.updateRevista(id, {
+        ...parsed.data,
+        ...(pdfFile ? { pdfFile } : {}),
+        ...(coverFile ? { coverFile } : {}),
+      });
       if (req.user) {
         await registrarAuditoria({
           userId: req.user.id,
@@ -228,6 +268,7 @@ export class PortalController {
       }
       res.status(200).json({ success: true, data });
     } catch (error: unknown) {
+      await cleanupFiles(uploadedFiles);
       if (error instanceof PortalError) {
         res.status(error.statusCode).json({ success: false, error: error.message });
         return;
@@ -346,13 +387,22 @@ export class PortalController {
     res: Response<ApiResponse<PortalNovedadDTO>>,
     next: NextFunction,
   ): Promise<void> => {
+    const fileMap = (req.files ?? {}) as Record<string, Express.Multer.File[]>;
+    const imageFile = fileMap.image?.[0];
+    const attachmentFile = fileMap.attachment?.[0];
+    const uploadedFiles = [imageFile, attachmentFile].filter(
+      (f): f is Express.Multer.File => Boolean(f),
+    );
+
     const id = parseId(req.params.id);
     if (!id) {
+      await cleanupFiles(uploadedFiles);
       res.status(400).json({ success: false, error: 'ID inválido.' });
       return;
     }
     const parsed = updateNovedadSchema.safeParse(req.body);
     if (!parsed.success) {
+      await cleanupFiles(uploadedFiles);
       res.status(400).json({
         success: false,
         error: parsed.error.issues[0]?.message ?? 'Datos inválidos.',
@@ -361,7 +411,11 @@ export class PortalController {
     }
 
     try {
-      const data = await this.service.updateNovedad(id, parsed.data);
+      const data = await this.service.updateNovedad(id, {
+        ...parsed.data,
+        ...(imageFile ? { imageFile } : {}),
+        ...(attachmentFile ? { attachmentFile } : {}),
+      });
       if (req.user) {
         await registrarAuditoria({
           userId: req.user.id,
@@ -375,6 +429,7 @@ export class PortalController {
       }
       res.status(200).json({ success: true, data });
     } catch (error: unknown) {
+      await cleanupFiles(uploadedFiles);
       if (error instanceof PortalError) {
         res.status(error.statusCode).json({ success: false, error: error.message });
         return;

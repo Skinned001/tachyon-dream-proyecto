@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
-  Activity,
   ArrowLeft,
   Check,
+  Eye,
+  EyeOff,
   Fingerprint,
   Info,
   LockKeyhole,
@@ -45,12 +46,15 @@ const initialFormData: RegistrationFormData = {
 };
 
 const inputClassName =
-  'h-11 w-full rounded-xl border border-[#bfdcd0] bg-[#fcfefd] px-4 text-[13px] text-[#173d3b] outline-none transition placeholder:text-[#7b958c] focus:border-[#087d70] focus:ring-4 focus:ring-[#bce8d8]/70 disabled:cursor-not-allowed disabled:opacity-60';
+  'h-11 w-full rounded-xl border border-[#b9d8ca] bg-white px-3.5 text-[13px] text-[#173d3b] outline-none transition placeholder:text-[#7b958c] focus:border-[#087d70] focus:ring-4 focus:ring-[#bce8d8]/70 disabled:cursor-not-allowed disabled:opacity-60';
 
 export const Registro = () => {
   const [searchParams] = useSearchParams();
   const { formulario, handleChange } =
     useForm<RegistrationFormData>(initialFormData);
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [error, setError] = useState('');
@@ -59,7 +63,9 @@ export const Registro = () => {
   const [comentarios, setComentarios] = useState('');
   const [especialidades, setEspecialidades] = useState<Especialidad[]>([]);
   const [especialidadesError, setEspecialidadesError] = useState('');
-  const [convocatoriasAbiertas, setConvocatoriasAbiertas] = useState<Convocatoria[]>([]);
+  const [convocatoriasAbiertas, setConvocatoriasAbiertas] = useState<
+    Convocatoria[]
+  >([]);
   const [selectedConvocatoriaId, setSelectedConvocatoriaId] = useState<string>(
     () => searchParams.get('convocatoriaId') ?? '',
   );
@@ -98,12 +104,21 @@ export const Registro = () => {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
+
+    if (formulario.password.length < 8) {
+      setError('La contraseña debe tener al menos 8 caracteres.');
+      return;
+    }
+    if (formulario.password !== confirmPassword) {
+      setError('Las contraseñas no coinciden. Verificá ambos campos.');
+      return;
+    }
     if (credencial && credencial.size > 5 * 1024 * 1024) {
       setError('La documentación debe pesar 5 MB o menos.');
       return;
     }
-    setIsSubmitting(true);
 
+    setIsSubmitting(true);
     try {
       const { specialtyId, ...registrationData } = formulario;
       const message = await register(
@@ -130,97 +145,112 @@ export const Registro = () => {
   };
 
   return (
-    <main className="grid min-h-[100dvh] bg-[#f2f7f4] lg:grid-cols-[1.05fr_.95fr]">
-      <section className="relative hidden overflow-hidden bg-[#087366] px-[8%] py-12 text-[#f3fffa] lg:flex lg:flex-col lg:justify-between">
-        <div className="pointer-events-none absolute -right-32 -top-32 h-[570px] w-[570px] rounded-full border border-[#a8ead5]/25" />
-        <div className="pointer-events-none absolute -right-12 -top-12 h-[330px] w-[330px] rounded-full border border-[#a8ead5]/30" />
-        <div className="pointer-events-none absolute bottom-[-260px] left-[-170px] h-[560px] w-[560px] rounded-full border border-[#a8ead5]/20" />
+    <main className="grid min-h-[100dvh] bg-[#f2f7f4] lg:grid-cols-[0.92fr_1.08fr]">
+      <section className="relative hidden overflow-hidden bg-[#063b3a] px-[8%] py-10 text-[#f3fffa] lg:sticky lg:top-0 lg:flex lg:h-[100dvh] lg:flex-col lg:justify-between">
+        <div className="pointer-events-none absolute -right-32 -top-32 h-[540px] w-[540px] rounded-full border border-[#a8ead5]/20" />
+        <div className="pointer-events-none absolute -right-12 -top-12 h-[320px] w-[320px] rounded-full border border-[#a8ead5]/25" />
+        <div className="pointer-events-none absolute bottom-[-240px] left-[-160px] h-[520px] w-[520px] rounded-full border border-[#a8ead5]/15" />
 
-        <div className="relative flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#a8ead5]/40 bg-[#effff8]/15">
-            <Activity size={20} />
-          </div>
+        <div className="relative flex items-center gap-3.5">
+          <img
+            src="/images/evita_1.jpg"
+            alt="Hospital Interdistrital Evita"
+            className="h-12 w-12 rounded-xl border border-white/25 object-cover shadow-md"
+          />
           <div>
-            <p className="text-xs font-bold tracking-[.12em]">HOSPITAL EVITA</p>
-            <p className="mt-0.5 text-[10px] uppercase tracking-[.16em] text-[#c7f0df]">
-              Universitario
+            <p className="text-sm font-bold tracking-[.1em] text-white">
+              HOSPITAL INTERDISTRITAL EVITA
+            </p>
+            <p className="mt-0.5 text-xs uppercase tracking-[.14em] text-[#c7f0df]">
+              Revista Científica · HIEF
             </p>
           </div>
         </div>
 
-        <div className="relative max-w-[540px] pb-10">
-          <p className="mb-5 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[.2em] text-[#d0f2e3]">
-            <span className="h-px w-7 bg-[#b3e8d3]" />
-            Revista HIEF
+        <div className="relative max-w-[500px]">
+          <p className="mb-4 flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[.18em] text-[#cdeee0]">
+            <span className="h-px w-8 bg-[#9bdcc4]" />
+            Registro de autores
           </p>
-          <h1 className="font-editorial text-[clamp(44px,5vw,72px)] leading-[.98] tracking-[-.04em]">
+          <h1 className="font-editorial text-[clamp(40px,4.2vw,62px)] leading-[1.02] tracking-[-.035em] text-white">
             La ciencia
             <br />
             <i className="font-medium text-[#c0f2df]">
               al servicio de la comunidad.
             </i>
           </h1>
-          <p className="mt-7 max-w-[420px] text-[14px] leading-7 text-[#e0f4eb]">
-            Únete a nuestra red de investigadores, comparte tu conocimiento y
-            contribuye al avance de la medicina en Formosa.
+          <p className="mt-5 max-w-[430px] text-[15px] leading-7 text-[#e0f4eb]">
+            Sumate a la red de investigadores del Hospital Interdistrital Evita,
+            postulá tus manuscritos y compartí evidencia médica en Formosa.
           </p>
         </div>
 
-        <div className="relative flex items-end justify-between border-t border-[#b3e8d3]/30 pt-5 text-[10px] text-[#d0f2e3]">
-          <span>Producción científica · Investigación</span>
-          <span className="font-data">HIEF</span>
+        <div className="relative flex items-center justify-between border-t border-[#b3e8d3]/25 pt-5 text-xs text-[#d0f2e3]">
+          <span>Producción científica · Formosa</span>
+          <img
+            src="/images/Escudo%201-1.png"
+            alt="Escudo Instituto Politécnico Formosa"
+            className="h-9 w-auto object-contain"
+          />
         </div>
       </section>
 
-      <section className="relative flex min-h-[100dvh] items-center justify-center overflow-y-auto px-6 py-24 sm:px-12 lg:px-16">
-        <div className="w-full max-w-[500px] py-8 page-enter">
-          <div className="mb-10">
+      <section className="flex min-h-[100dvh] items-start justify-center px-5 py-7 sm:px-10 sm:py-9 lg:px-12">
+        <div className="w-full max-w-[600px] page-enter">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <Link
               to="/"
-              className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#64877c] transition hover:text-[#173d3b]"
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#cfe4dc] bg-white px-3.5 text-xs font-semibold text-[#102f2d] shadow-sm transition hover:bg-[#f4faf7] hover:text-[#07584f]"
             >
-              <ArrowLeft size={18} />
+              <ArrowLeft size={15} />
               Volver al portal
+            </Link>
+            <Link
+              to="/login"
+              className="text-xs font-semibold text-[#087d70] hover:text-[#07584f] hover:underline"
+            >
+              ¿Ya tenés cuenta? Iniciar sesión
             </Link>
           </div>
 
-          <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#087d70] text-[#f4fffb]">
-              <Activity size={20} />
-            </div>
+          <div className="mb-5 flex items-center gap-3 lg:hidden">
+            <img
+              src="/images/evita_1.jpg"
+              alt="Hospital Interdistrital Evita"
+              className="h-10 w-10 rounded-xl border border-[#cfe4dc] object-cover"
+            />
             <div>
-              <p className="text-xs font-bold tracking-[.12em] text-[#173d3b]">
+              <p className="text-sm font-bold tracking-[.08em] text-[#102f2d]">
                 HOSPITAL EVITA
               </p>
-              <p className="text-[10px] uppercase tracking-[.15em] text-[#52766d]">
+              <p className="text-xs uppercase tracking-[.14em] text-[#355d55]">
                 Revista HIEF
               </p>
             </div>
           </div>
 
-          <p className="text-[10px] font-semibold uppercase tracking-[.19em] text-[#52766d]">
+          <p className="text-[11px] font-semibold uppercase tracking-[.17em] text-[#52766d]">
             Espacio de investigación
           </p>
-          <h2 className="font-editorial mt-3 text-[36px] leading-tight tracking-[-.035em] text-[#173d3b]">
-            Solicitud de acceso.
+          <h2 className="font-editorial mt-1.5 text-[32px] leading-tight tracking-[-.03em] text-[#102f2d] sm:text-[36px]">
+            Solicitud de acceso
           </h2>
-          <p className="mt-2 text-[13px] leading-6 text-[#526e68]">
-            Crea una cuenta para participar como autor en las convocatorias de
-            investigación.
+          <p className="mt-1.5 text-sm text-[#35534d]">
+            Completá tus datos para postularte como autor invitado en las convocatorias.
           </p>
 
           {isSuccess ? (
             <div
-              className="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50 p-6"
+              className="mt-6 rounded-2xl border border-[#bfe2d5] bg-[#edf8f3] p-6 shadow-sm"
               role="status"
             >
-              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-[#d7efe5] text-[#087d70]">
                 <Check size={22} />
               </div>
-              <h3 className="text-base font-semibold text-emerald-900">
-                Solicitud enviada
+              <h3 className="text-base font-bold text-[#102f2d]">
+                Solicitud enviada correctamente
               </h3>
-              <p className="mt-2 text-sm leading-6 text-emerald-800">
+              <p className="mt-2 text-sm leading-6 text-[#244f47]">
                 {successMessage ||
                   'Tu cuenta quedó pendiente de aprobación. Un administrador revisará tu solicitud antes de que puedas ingresar.'}
               </p>
@@ -232,11 +262,11 @@ export const Registro = () => {
               </Link>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="mt-7 space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              <div className="grid gap-3.5 sm:grid-cols-2">
                 <label className="block">
-                  <span className="mb-2 block text-[11px] font-semibold text-[#244f47]">
-                    Nombre
+                  <span className="mb-1.5 block text-xs font-semibold text-[#173d3b]">
+                    Nombre <span className="text-red-600">*</span>
                   </span>
                   <input
                     required
@@ -250,8 +280,8 @@ export const Registro = () => {
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-2 block text-[11px] font-semibold text-[#244f47]">
-                    Apellido
+                  <span className="mb-1.5 block text-xs font-semibold text-[#173d3b]">
+                    Apellido <span className="text-red-600">*</span>
                   </span>
                   <input
                     required
@@ -266,108 +296,63 @@ export const Registro = () => {
                 </label>
               </div>
 
-              <label className="block">
-                <span className="mb-2 block text-[11px] font-semibold text-[#244f47]">
-                  DNI
-                </span>
-                <span className="relative block">
-                  <Fingerprint
-                    aria-hidden="true"
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-[#64877c]"
-                    size={16}
-                  />
-                  <input
-                    required
-                    type="text"
-                    name="dni"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    disabled={isSubmitting}
-                    value={formulario.dni}
-                    onChange={handleChange}
-                    className={`${inputClassName} pl-11`}
-                  />
-                </span>
-              </label>
-
-              <label className="block">
-                <span className="mb-2 block text-[11px] font-semibold text-[#244f47]">
-                  Especialidad (Opcional)
-                </span>
-                <select
-                  name="specialtyId"
-                  value={formulario.specialtyId}
-                  onChange={handleChange}
-                  disabled={isSubmitting || especialidades.length === 0}
-                  className={inputClassName}
-                >
-                  <option value="">Seleccione una especialidad</option>
-                  {especialidades.map((especialidad) => (
-                    <option key={especialidad.id} value={especialidad.id}>
-                      {especialidad.name}
-                    </option>
-                  ))}
-                </select>
-                {especialidadesError && (
-                  <span className="mt-1 block text-xs text-red-600" role="alert">
-                    {especialidadesError}
-                  </span>
-                )}
-              </label>
-
-              {convocatoriasAbiertas.length > 0 && (
+              <div className="grid gap-3.5 sm:grid-cols-2">
                 <label className="block">
-                  <span className="mb-2 block text-[11px] font-semibold text-[#244f47]">
-                    Convocatoria por la cual te postulás (opcional)
+                  <span className="mb-1.5 block text-xs font-semibold text-[#173d3b]">
+                    DNI <span className="text-red-600">*</span>
                   </span>
-                  <select
-                    name="convocatoriaId"
-                    disabled={isSubmitting}
-                    value={selectedConvocatoriaId}
-                    onChange={(event) => setSelectedConvocatoriaId(event.target.value)}
-                    className={inputClassName}
-                  >
-                    <option value="">Registro general (sin convocatoria específica)</option>
-                    {convocatoriasAbiertas.map((conv) => (
-                      <option key={conv.id} value={conv.id}>
-                        {conv.title}
-                      </option>
-                    ))}
-                  </select>
+                  <span className="relative block">
+                    <Fingerprint
+                      aria-hidden="true"
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64877c]"
+                      size={16}
+                    />
+                    <input
+                      required
+                      type="text"
+                      name="dni"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      disabled={isSubmitting}
+                      value={formulario.dni}
+                      onChange={handleChange}
+                      className={`${inputClassName} pl-10`}
+                    />
+                  </span>
                 </label>
-              )}
+
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-semibold text-[#173d3b]">
+                    Nombre de usuario <span className="text-red-600">*</span>
+                  </span>
+                  <span className="relative block">
+                    <User
+                      aria-hidden="true"
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64877c]"
+                      size={16}
+                    />
+                    <input
+                      required
+                      type="text"
+                      name="username"
+                      autoComplete="username"
+                      disabled={isSubmitting}
+                      value={formulario.username}
+                      onChange={handleChange}
+                      className={`${inputClassName} pl-10`}
+                    />
+                  </span>
+                </label>
+              </div>
 
               <label className="block">
-                <span className="mb-2 block text-[11px] font-semibold text-[#244f47]">
-                  Nombre de usuario
-                </span>
-                <span className="relative block">
-                  <User
-                    aria-hidden="true"
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-[#64877c]"
-                    size={16}
-                  />
-                  <input
-                    required
-                    type="text"
-                    name="username"
-                    autoComplete="username"
-                    disabled={isSubmitting}
-                    value={formulario.username}
-                    onChange={handleChange}
-                    className={`${inputClassName} pl-11`}
-                  />
-                </span>
-              </label>
-
-              <label className="block">
-                <span className="mb-2 block text-[11px] font-semibold text-[#244f47]">
-                  Correo electrónico
+                <span className="mb-1.5 block text-xs font-semibold text-[#173d3b]">
+                  Correo electrónico institucional <span className="text-red-600">*</span>
                 </span>
                 <span className="relative block">
                   <Mail
                     aria-hidden="true"
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-[#64877c]"
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64877c]"
                     size={16}
                   />
                   <input
@@ -378,56 +363,171 @@ export const Registro = () => {
                     disabled={isSubmitting}
                     value={formulario.email}
                     onChange={handleChange}
-                    className={`${inputClassName} pl-11`}
+                    placeholder="usuario@hief.gob.ar"
+                    className={`${inputClassName} pl-10`}
                   />
                 </span>
               </label>
+
+              <div
+                className={`grid gap-3.5 ${
+                  convocatoriasAbiertas.length > 0 ? 'sm:grid-cols-2' : ''
+                }`}
+              >
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-semibold text-[#173d3b]">
+                    Especialidad (opcional)
+                  </span>
+                  <select
+                    name="specialtyId"
+                    value={formulario.specialtyId}
+                    onChange={handleChange}
+                    disabled={isSubmitting || especialidades.length === 0}
+                    className={inputClassName}
+                  >
+                    <option value="">Seleccione una especialidad</option>
+                    {especialidades.map((especialidad) => (
+                      <option key={especialidad.id} value={especialidad.id}>
+                        {especialidad.name}
+                      </option>
+                    ))}
+                  </select>
+                  {especialidadesError && (
+                    <span className="mt-1 block text-xs text-red-600" role="alert">
+                      {especialidadesError}
+                    </span>
+                  )}
+                </label>
+
+                {convocatoriasAbiertas.length > 0 && (
+                  <label className="block">
+                    <span className="mb-1.5 block text-xs font-semibold text-[#173d3b]">
+                      Convocatoria de postulación (opcional)
+                    </span>
+                    <select
+                      name="convocatoriaId"
+                      disabled={isSubmitting}
+                      value={selectedConvocatoriaId}
+                      onChange={(event) =>
+                        setSelectedConvocatoriaId(event.target.value)
+                      }
+                      className={inputClassName}
+                    >
+                      <option value="">Registro general</option>
+                      {convocatoriasAbiertas.map((conv) => (
+                        <option key={conv.id} value={conv.id}>
+                          {conv.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-semibold text-[#173d3b]">
+                    Contraseña <span className="text-red-600">*</span>
+                  </span>
+                  <span className="relative block">
+                    <LockKeyhole
+                      aria-hidden="true"
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64877c]"
+                      size={16}
+                    />
+                    <input
+                      required
+                      type={showPassword ? 'text' : 'password'}
+                      name="password"
+                      autoComplete="new-password"
+                      minLength={8}
+                      maxLength={72}
+                      disabled={isSubmitting}
+                      value={formulario.password}
+                      onChange={handleChange}
+                      placeholder="Mínimo 8 caracteres"
+                      className={`${inputClassName} pl-10 pr-10`}
+                    />
+                    <button
+                      type="button"
+                      aria-label={
+                        showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'
+                      }
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      disabled={isSubmitting}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#52766d] hover:text-[#07584f]"
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </span>
+                </label>
+
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-semibold text-[#173d3b]">
+                    Confirmar contraseña <span className="text-red-600">*</span>
+                  </span>
+                  <span className="relative block">
+                    <LockKeyhole
+                      aria-hidden="true"
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64877c]"
+                      size={16}
+                    />
+                    <input
+                      required
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      name="confirmPassword"
+                      autoComplete="new-password"
+                      minLength={8}
+                      maxLength={72}
+                      disabled={isSubmitting}
+                      value={confirmPassword}
+                      onChange={(event) => setConfirmPassword(event.target.value)}
+                      placeholder="Repetí tu contraseña"
+                      className={`${inputClassName} pl-10 pr-10`}
+                    />
+                    <button
+                      type="button"
+                      aria-label={
+                        showConfirmPassword
+                          ? 'Ocultar confirmación'
+                          : 'Mostrar confirmación'
+                      }
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      disabled={isSubmitting}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#52766d] hover:text-[#07584f]"
+                    >
+                      {showConfirmPassword ? (
+                        <EyeOff size={16} />
+                      ) : (
+                        <Eye size={16} />
+                      )}
+                    </button>
+                  </span>
+                </label>
+              </div>
+              {confirmPassword && formulario.password !== confirmPassword && (
+                <p className="text-xs font-medium text-rose-700" role="alert">
+                  Las contraseñas ingresadas no coinciden.
+                </p>
+              )}
 
               <label className="block">
-                <span className="mb-2 block text-[11px] font-semibold text-[#244f47]">
-                  Contraseña
+                <span className="mb-1.5 block text-xs font-semibold text-[#173d3b]">
+                  Documentación respaldatoria (opcional)
                 </span>
-                <span className="relative block">
-                  <LockKeyhole
-                    aria-hidden="true"
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-[#64877c]"
-                    size={16}
-                  />
-                  <input
-                    required
-                    type="password"
-                    name="password"
-                    autoComplete="new-password"
-                    minLength={8}
-                    maxLength={72}
-                    disabled={isSubmitting}
-                    value={formulario.password}
-                    onChange={handleChange}
-                    className={`${inputClassName} pl-11`}
-                  />
-                </span>
-                <span className="mt-1.5 block text-[10px] text-[#607c73]">
-                  Usa entre 8 y 72 caracteres.
-                </span>
-              </label>
-
-              <label className="mt-2 block">
-                <span className="mb-1.5 block text-[12px] font-semibold text-[#45665f]">
-                  Documentación respaldatoria (Opcional)
-                </span>
-                <span className="relative flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#cfe4dc] bg-[#f0f6f3] py-5 transition hover:border-[#087d70] hover:bg-[#e6f2ec]">
+                <span className="relative flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-[#bfe0d4] bg-[#f7fbf9] px-4 py-3.5 transition hover:border-[#087d70] hover:bg-[#edf8f3]">
                   <UploadCloud
                     aria-hidden="true"
-                    className="mb-2 text-[#64877c]"
-                    size={24}
+                    className="shrink-0 text-[#087d70]"
+                    size={22}
                   />
-                  <span className="text-center text-[11px] font-medium text-[#52766d]">
+                  <span className="min-w-0 text-xs font-medium text-[#385f56]">
                     {credencial ? (
-                      <span className="font-semibold text-[#087d70]">
+                      <span className="block truncate font-semibold text-[#07584f]">
                         {credencial.name}
                       </span>
                     ) : (
-                      'Sube tu matrícula, diploma o certificado (PDF, JPG, PNG; hasta 5 MB)'
+                      'Subí tu matrícula, diploma o certificado (PDF, JPG o PNG; hasta 5 MB)'
                     )}
                   </span>
                   <input
@@ -443,37 +543,37 @@ export const Registro = () => {
                 </span>
               </label>
 
-              <label className="relative block">
-                <span className="mb-1.5 block text-[12px] font-semibold text-[#45665f]">
-                  Comentarios adicionales (Opcional)
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-semibold text-[#173d3b]">
+                  Comentarios adicionales (opcional)
                 </span>
                 <span className="relative block">
                   <MessageSquare
                     aria-hidden="true"
-                    className="absolute left-4 top-4 text-[#64877c]"
+                    className="absolute left-3.5 top-3 text-[#64877c]"
                     size={16}
                   />
                   <textarea
                     rows={2}
                     maxLength={2000}
-                    placeholder="Ej: Soy residente de 3er año en el Instituto..."
+                    placeholder="Ej.: Residente de 3er año en el Hospital Evita..."
                     value={comentarios}
                     disabled={isSubmitting}
                     onChange={(event) => setComentarios(event.target.value)}
-                    className="w-full rounded-xl border border-[#cfe4dc] bg-[#f0f6f3] py-3 pl-11 pr-4 text-[13px] text-[#173d3b] outline-none transition placeholder:text-[#7b958c] focus:border-[#087d70] focus:bg-white focus:ring-2 focus:ring-[#087d70]/20 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="w-full rounded-xl border border-[#b9d8ca] bg-white py-2.5 pl-10 pr-3.5 text-[13px] text-[#173d3b] outline-none transition placeholder:text-[#7b958c] focus:border-[#087d70] focus:ring-4 focus:ring-[#bce8d8]/70 disabled:cursor-not-allowed disabled:opacity-60"
                   />
                 </span>
               </label>
 
-              <div className="flex items-start gap-3 rounded-xl border border-[#cfe4dc] bg-[#e6f5ee] p-4">
+              <div className="flex items-start gap-3 rounded-xl border border-[#cfe4dc] bg-[#e6f5ee] p-3.5">
                 <Info
                   aria-hidden="true"
                   className="mt-0.5 shrink-0 text-[#087366]"
                   size={16}
                 />
-                <p className="text-[11px] leading-5 text-[#42685e]">
+                <p className="text-xs leading-5 text-[#244f47]">
                   <strong>Proceso de validación:</strong> la solicitud quedará
-                  pendiente hasta que un administrador la revise y habilite la
+                  pendiente hasta que un administrador revise tus datos y habilite la
                   cuenta.
                 </p>
               </div>
@@ -481,7 +581,7 @@ export const Registro = () => {
               {error && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                  className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm font-medium text-rose-800"
                 >
                   {error}
                 </div>
@@ -490,7 +590,7 @@ export const Registro = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="group mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#087d70] text-[13px] font-semibold text-white transition hover:bg-[#07584f] focus:outline-none focus:ring-4 focus:ring-[#bce8d8] disabled:cursor-not-allowed disabled:opacity-70"
+                className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#087d70] text-sm font-semibold text-white shadow-sm transition hover:bg-[#07584f] focus:outline-none focus:ring-4 focus:ring-[#bce8d8] disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {isSubmitting ? 'Enviando solicitud…' : 'Enviar solicitud'}
                 {!isSubmitting && (
@@ -503,8 +603,8 @@ export const Registro = () => {
             </form>
           )}
 
-          <p className="mt-8 text-center text-[10px] text-[#607c73]">
-            © {new Date().getFullYear()} Hospital Interdistrital Evita
+          <p className="mt-6 text-center text-[11px] text-[#607c73]">
+            © {new Date().getFullYear()} Hospital Interdistrital Evita · Instituto Politécnico Formosa
           </p>
         </div>
       </section>

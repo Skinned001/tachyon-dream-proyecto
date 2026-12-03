@@ -22,6 +22,7 @@ router.patch(
   '/revistas/:id',
   authenticateJWT,
   editorsAndAdmins,
+  uploadRevistaFiles,
   controller.updateRevista,
 );
 router.delete(
@@ -43,6 +44,7 @@ router.patch(
   '/novedades/:id',
   authenticateJWT,
   editorsAndAdmins,
+  uploadNovedadFiles,
   controller.updateNovedad,
 );
 router.delete(

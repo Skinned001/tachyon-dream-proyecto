@@ -47,6 +47,9 @@ const apiBaseUrl = (
   import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
 ).replace(/\/$/, '');
 
+const PORTAL_ARTICLES_LIMIT = 6;
+const PORTAL_PAST_EDITIONS_LIMIT = 6;
+
 const formatDate = (value: string): string => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'fecha no disponible';
@@ -92,6 +95,7 @@ export function PortalHome() {
   const [cerradas, setCerradas] = useState<ConvocatoriaCerrada[]>([]);
   const [loadingConvocatorias, setLoadingConvocatorias] = useState(true);
   const [convocatoriaError, setConvocatoriaError] = useState('');
+  const [showAllPastEditions, setShowAllPastEditions] = useState(false);
   const [convocatoriaParaParticipar, setConvocatoriaParaParticipar] =
     useState<Convocatoria | null>(null);
   const [savedArticleIds, setSavedArticleIds] = useState<number[]>([]);
@@ -635,11 +639,27 @@ export function PortalHome() {
 
               {portalContent.pastEditions.length > 0 && (
                 <div>
-                  <h3 className="mb-3 text-sm font-semibold uppercase tracking-[.14em] text-[#355d55]">
-                    Ediciones anteriores
-                  </h3>
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold uppercase tracking-[.14em] text-[#355d55]">
+                      Ediciones anteriores ({portalContent.pastEditions.length})
+                    </h3>
+                    {portalContent.pastEditions.length > PORTAL_PAST_EDITIONS_LIMIT && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllPastEditions((prev) => !prev)}
+                        className="text-xs font-semibold text-[#087d70] hover:text-[#07584f] hover:underline"
+                      >
+                        {showAllPastEditions
+                          ? 'Ver menos ediciones'
+                          : `Ver todas las ediciones (${portalContent.pastEditions.length})`}
+                      </button>
+                    )}
+                  </div>
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {portalContent.pastEditions.map((edition) => (
+                    {(showAllPastEditions
+                      ? portalContent.pastEditions
+                      : portalContent.pastEditions.slice(0, PORTAL_PAST_EDITIONS_LIMIT)
+                    ).map((edition) => (
                       <article
                         key={edition.id}
                         className="flex flex-col justify-between rounded-2xl border border-[#cfe4dc] bg-white p-5 shadow-sm"
@@ -1104,8 +1124,9 @@ export function PortalHome() {
             </div>
           )}
           {!loading && !error && filteredArticles.length > 0 && (
-            <div className="grid gap-5 md:grid-cols-2">
-              {filteredArticles.map((article) => {
+            <>
+              <div className="grid gap-5 md:grid-cols-2">
+                {filteredArticles.slice(0, PORTAL_ARTICLES_LIMIT).map((article) => {
                 const isSaved = savedArticleIds.includes(article.id);
                 const pdfUrl = `${apiBaseUrl}/articulos/publicados/${article.id}/pdf`;
 
@@ -1241,7 +1262,30 @@ export function PortalHome() {
                   </article>
                 );
               })}
-            </div>
+              </div>
+
+              {filteredArticles.length > PORTAL_ARTICLES_LIMIT && (
+                <div className="mt-6 flex flex-col items-center justify-between gap-3 rounded-2xl border border-[#cfe4dc] bg-[#f4faf7] px-5 py-4 sm:flex-row">
+                  <p className="text-sm text-[#35534d]">
+                    Mostrando las{' '}
+                    <strong className="text-[#102f2d]">
+                      {PORTAL_ARTICLES_LIMIT}
+                    </strong>{' '}
+                    publicaciones más recientes de{' '}
+                    <strong className="text-[#102f2d]">
+                      {filteredArticles.length}
+                    </strong>{' '}
+                    encontradas.
+                  </p>
+                  <Link
+                    to="/biblioteca"
+                    className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-[#087d70] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#07584f]"
+                  >
+                    Ver catálogo completo en Biblioteca <ArrowRight size={15} />
+                  </Link>
+                </div>
+              )}
+            </>
           )}
           {!loading && !error && filteredArticles.length === 0 && (
             <div className="rounded-2xl border border-[#d5e6df] bg-[#fcfefd] px-6 py-12 text-center">

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDownToLine, BookMarked, BookOpen, Eye, FileText, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowDownToLine, BookMarked, BookOpen, ChevronLeft, ChevronRight, Eye, FileText, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import {
   getFavoriteKey,
@@ -20,6 +20,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 
 const FAVORITES_FILTER = '__GUARDADOS__';
+const ITEMS_PER_PAGE = 12;
 
 const categoryLabels: Record<string, string> = {
   MANUAL: 'Manual',
@@ -108,12 +109,14 @@ export const BibliotecaHome = () => {
       : 'Todos los recursos',
   );
   const [savedKeys, setSavedKeys] = useState<string[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
   const [notice, setNotice] = useState('');
   const [loadError, setLoadError] = useState('');
   const [activeConvocationTitle, setActiveConvocationTitle] = useState('');
   const [reloadCounter, setReloadCounter] = useState(0);
 
   const searchInput = useRef<HTMLInputElement>(null);
+  const catalogTopRef = useRef<HTMLElement>(null);
   const convocatoriaIdParam = searchParams.get('convocatoriaId');
   const convocatoriaId =
     convocatoriaIdParam !== null ? Number(convocatoriaIdParam) : undefined;
@@ -257,6 +260,21 @@ export const BibliotecaHome = () => {
     return matchesQuery && matchesType;
   }), [query, category, recursos, savedKeys]);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [query, category, convocatoriaId]);
+
+  const totalPages = Math.max(1, Math.ceil(visibleResources.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * ITEMS_PER_PAGE;
+  const paginatedResources = visibleResources.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+
+  const goToPage = (page: number) => {
+    const nextPage = Math.max(1, Math.min(page, totalPages));
+    setCurrentPage(nextPage);
+    catalogTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   async function toggleSaved(resource: RecursoBiblioteca) {
     const targetType = toTargetType(resource.source);
     const key = getFavoriteKey(targetType, resource.id);
@@ -345,7 +363,7 @@ export const BibliotecaHome = () => {
         </section>
       )}
 
-      <section className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+      <section ref={catalogTopRef} className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <h3 className="font-editorial text-3xl tracking-[-.02em] text-[#102f2d]">
           Explorar catálogo
         </h3>
@@ -405,8 +423,24 @@ export const BibliotecaHome = () => {
         </aside>
 
         <div>
-          <div className="mb-4 flex items-center justify-between">
-            <p className="text-sm text-[#35534d]">Mostrando <span className="font-bold text-[#102f2d]">{loading ? '...' : visibleResources.length}</span> resultados</p>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-[#35534d]">
+              {loading ? (
+                'Cargando catálogo...'
+              ) : visibleResources.length === 0 ? (
+                <>Mostrando <span className="font-bold text-[#102f2d]">0</span> resultados</>
+              ) : (
+                <>
+                  Mostrando{' '}
+                  <span className="font-bold text-[#102f2d]">
+                    {startIndex + 1}–{Math.min(startIndex + ITEMS_PER_PAGE, visibleResources.length)}
+                  </span>{' '}
+                  de{' '}
+                  <span className="font-bold text-[#102f2d]">{visibleResources.length}</span>{' '}
+                  resultados
+                </>
+              )}
+            </p>
             {(category !== 'Todos los recursos' || query) && (
               <button onClick={() => { setCategory('Todos los recursos'); setQuery(''); }} className="flex items-center gap-1.5 text-xs font-semibold text-[#087d70] hover:text-[#07584f]"><X size={14} /> Borrar filtros</button>
             )}
@@ -427,9 +461,10 @@ export const BibliotecaHome = () => {
               </button>
             </div>
           ) : visibleResources.length ? (
+            <>
             <div className="grid gap-3 md:grid-cols-2">
-              {visibleResources.map((resource, i) => {
-                const visual = getVisualProps(resource.titulo, i);
+              {paginatedResources.map((resource, i) => {
+                const visual = getVisualProps(resource.titulo, startIndex + i);
                 const safeTitulo = resource.titulo || 'Documento sin título';
                 const isSaved = savedKeys.includes(
                   getFavoriteKey(toTargetType(resource.source), resource.id),
@@ -510,6 +545,66 @@ export const BibliotecaHome = () => {
                 );
               })}
             </div>
+            {totalPages > 1 && (
+              <nav
+                aria-label="Paginación de biblioteca"
+                className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#cfe4dc] bg-[#f7fbf9] px-4 py-3"
+              >
+                <span className="text-xs font-medium text-[#526e68]">
+                  Página <strong className="text-[#173d3b]">{safePage}</strong> de{' '}
+                  <strong className="text-[#173d3b]">{totalPages}</strong>
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => goToPage(safePage - 1)}
+                    className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#cfe4dc] bg-white px-3 text-xs font-semibold text-[#173d3b] transition hover:bg-[#e7f4ee] disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <ChevronLeft size={14} /> Anterior
+                  </button>
+                  {Array.from({ length: totalPages }, (_, index) => index + 1)
+                    .filter(
+                      (page) =>
+                        page === 1 ||
+                        page === totalPages ||
+                        Math.abs(page - safePage) <= 1,
+                    )
+                    .map((page, idx, visiblePages) => {
+                      const prevPage = visiblePages[idx - 1];
+                      const showEllipsis = prevPage !== undefined && page - prevPage > 1;
+                      return (
+                        <span key={page} className="inline-flex items-center gap-1.5">
+                          {showEllipsis && (
+                            <span className="px-1 text-xs text-[#668079]">…</span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => goToPage(page)}
+                            aria-current={page === safePage ? 'page' : undefined}
+                            className={`h-9 min-w-[36px] rounded-xl border px-2.5 text-xs font-semibold transition ${
+                              page === safePage
+                                ? 'border-[#087d70] bg-[#087d70] text-white shadow-sm'
+                                : 'border-[#cfe4dc] bg-white text-[#173d3b] hover:bg-[#e7f4ee]'
+                            }`}
+                          >
+                            {page}
+                          </button>
+                        </span>
+                      );
+                    })}
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => goToPage(safePage + 1)}
+                    className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#cfe4dc] bg-white px-3 text-xs font-semibold text-[#173d3b] transition hover:bg-[#e7f4ee] disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    Siguiente <ChevronRight size={14} />
+                  </button>
+                </div>
+              </nav>
+            )}
+            </>
           ) : (
             <div className="rounded-2xl border border-dashed border-[#a9d2c1] bg-[#f3faf6] px-6 py-16 text-center">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#d7f2e6] text-[#087366]"><Search size={20} /></div>

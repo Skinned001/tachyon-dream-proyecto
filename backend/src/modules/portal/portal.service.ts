@@ -186,6 +186,8 @@ export class PortalService {
       publishedDate?: Date;
       isFeatured?: boolean;
       isPublished?: boolean;
+      pdfFile?: Express.Multer.File;
+      coverFile?: Express.Multer.File;
     },
   ): Promise<RevistaEdicionDTO> {
     const row = await RevistaEdicion.findByPk(id);
@@ -199,6 +201,9 @@ export class PortalService {
         { where: { id: { [Op.ne]: id } } },
       );
     }
+
+    const oldPdfUrl = input.pdfFile ? row.pdfUrl : null;
+    const oldCoverUrl = input.coverFile ? row.coverImageUrl : null;
 
     await row.update({
       ...(input.title !== undefined ? { title: input.title } : {}),
@@ -217,7 +222,21 @@ export class PortalService {
       ...(input.isPublished !== undefined
         ? { isPublished: input.isPublished }
         : {}),
+      ...(input.pdfFile
+        ? {
+            pdfUrl: `/uploads/portal/${path.basename(input.pdfFile.path)}`,
+            pdfFileName: input.pdfFile.originalname,
+          }
+        : {}),
+      ...(input.coverFile
+        ? {
+            coverImageUrl: `/uploads/portal/${path.basename(input.coverFile.path)}`,
+          }
+        : {}),
     });
+
+    if (oldPdfUrl) await removePortalFileByUrl(oldPdfUrl);
+    if (oldCoverUrl) await removePortalFileByUrl(oldCoverUrl);
 
     return toRevistaDTO(row);
   }
@@ -284,12 +303,18 @@ export class PortalService {
       externalLink?: string | null;
       isPublished?: boolean;
       isPinned?: boolean;
+      imageFile?: Express.Multer.File;
+      attachmentFile?: Express.Multer.File;
     },
   ): Promise<PortalNovedadDTO> {
     const row = await PortalNovedad.findByPk(id);
     if (!row) {
       throw new PortalError(404, 'Publicación de portada no encontrada.');
     }
+
+    const oldImageUrl = input.imageFile ? row.imageUrl : null;
+    const oldAttachmentUrl = input.attachmentFile ? row.attachmentUrl : null;
+
     await row.update({
       ...(input.title !== undefined ? { title: input.title } : {}),
       ...(input.category !== undefined ? { category: input.category } : {}),
@@ -301,7 +326,22 @@ export class PortalService {
         ? { isPublished: input.isPublished }
         : {}),
       ...(input.isPinned !== undefined ? { isPinned: input.isPinned } : {}),
+      ...(input.imageFile
+        ? {
+            imageUrl: `/uploads/portal/${path.basename(input.imageFile.path)}`,
+          }
+        : {}),
+      ...(input.attachmentFile
+        ? {
+            attachmentUrl: `/uploads/portal/${path.basename(input.attachmentFile.path)}`,
+            attachmentFileName: input.attachmentFile.originalname,
+          }
+        : {}),
     });
+
+    if (oldImageUrl) await removePortalFileByUrl(oldImageUrl);
+    if (oldAttachmentUrl) await removePortalFileByUrl(oldAttachmentUrl);
+
     return toNovedadDTO(row);
   }
 

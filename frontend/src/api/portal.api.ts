@@ -107,13 +107,62 @@ export const updateRevistaEdicion = async (
     title: string;
     editionLabel: string;
     summary: string | null;
+    publishedDate: string;
     isFeatured: boolean;
     isPublished: boolean;
+    pdf: File | null;
+    cover: File | null;
   }>,
 ): Promise<RevistaEdicion> => {
+  const hasFiles = Boolean(payload.pdf || payload.cover);
+  let body: Record<string, unknown> | FormData;
+
+  if (hasFiles) {
+    const formData = new FormData();
+    if (payload.title !== undefined) formData.append('title', payload.title);
+    if (payload.editionLabel !== undefined) {
+      formData.append('editionLabel', payload.editionLabel);
+    }
+    if (payload.summary !== undefined) {
+      formData.append('summary', payload.summary ?? '');
+    }
+    if (payload.publishedDate !== undefined) {
+      formData.append('publishedDate', payload.publishedDate);
+    }
+    if (payload.isFeatured !== undefined) {
+      formData.append('isFeatured', String(payload.isFeatured));
+    }
+    if (payload.isPublished !== undefined) {
+      formData.append('isPublished', String(payload.isPublished));
+    }
+    if (payload.pdf) formData.append('pdf', payload.pdf);
+    if (payload.cover) formData.append('cover', payload.cover);
+    body = formData;
+  } else {
+    body = {
+      ...(payload.title !== undefined ? { title: payload.title } : {}),
+      ...(payload.editionLabel !== undefined
+        ? { editionLabel: payload.editionLabel }
+        : {}),
+      ...(payload.summary !== undefined ? { summary: payload.summary } : {}),
+      ...(payload.publishedDate !== undefined
+        ? { publishedDate: payload.publishedDate }
+        : {}),
+      ...(payload.isFeatured !== undefined
+        ? { isFeatured: payload.isFeatured }
+        : {}),
+      ...(payload.isPublished !== undefined
+        ? { isPublished: payload.isPublished }
+        : {}),
+    };
+  }
+
   const { data } = await axiosClient.patch<ApiResponse<RevistaEdicion>>(
     `/portal/revistas/${id}`,
-    payload,
+    body,
+    hasFiles
+      ? { headers: { 'Content-Type': 'multipart/form-data' } }
+      : undefined,
   );
   if (!data.success || !data.data) {
     throw new Error(data.error || 'No se pudo actualizar la edición.');
@@ -180,11 +229,53 @@ export const updatePortalNovedad = async (
     externalLink: string | null;
     isPublished: boolean;
     isPinned: boolean;
+    image: File | null;
+    attachment: File | null;
   }>,
 ): Promise<PortalNovedad> => {
+  const hasFiles = Boolean(payload.image || payload.attachment);
+  let body: Record<string, unknown> | FormData;
+
+  if (hasFiles) {
+    const formData = new FormData();
+    if (payload.title !== undefined) formData.append('title', payload.title);
+    if (payload.category !== undefined) {
+      formData.append('category', payload.category);
+    }
+    if (payload.summary !== undefined) formData.append('summary', payload.summary);
+    if (payload.externalLink !== undefined) {
+      formData.append('externalLink', payload.externalLink ?? '');
+    }
+    if (payload.isPublished !== undefined) {
+      formData.append('isPublished', String(payload.isPublished));
+    }
+    if (payload.isPinned !== undefined) {
+      formData.append('isPinned', String(payload.isPinned));
+    }
+    if (payload.image) formData.append('image', payload.image);
+    if (payload.attachment) formData.append('attachment', payload.attachment);
+    body = formData;
+  } else {
+    body = {
+      ...(payload.title !== undefined ? { title: payload.title } : {}),
+      ...(payload.category !== undefined ? { category: payload.category } : {}),
+      ...(payload.summary !== undefined ? { summary: payload.summary } : {}),
+      ...(payload.externalLink !== undefined
+        ? { externalLink: payload.externalLink }
+        : {}),
+      ...(payload.isPublished !== undefined
+        ? { isPublished: payload.isPublished }
+        : {}),
+      ...(payload.isPinned !== undefined ? { isPinned: payload.isPinned } : {}),
+    };
+  }
+
   const { data } = await axiosClient.patch<ApiResponse<PortalNovedad>>(
     `/portal/novedades/${id}`,
-    payload,
+    body,
+    hasFiles
+      ? { headers: { 'Content-Type': 'multipart/form-data' } }
+      : undefined,
   );
   if (!data.success || !data.data) {
     throw new Error(data.error || 'No se pudo actualizar la publicación.');
