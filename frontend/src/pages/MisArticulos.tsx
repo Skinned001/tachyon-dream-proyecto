@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   ChevronDown,
@@ -8,16 +8,20 @@ import {
   Loader2,
   Plus,
   RefreshCw,
+  Trash2,
   UploadCloud,
   Users,
   X,
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import {
+  getCoautoresDisponibles,
   getMisArticulos,
   subirManuscrito,
   subirVersionCorregida,
   type Articulo,
+  type CoauthorCandidate,
 } from '../api/articulos.api';
 import {
   getConvocatoriasPublicas,
@@ -28,6 +32,48 @@ import {
   ArticleStateBadge,
   VersionHistoryPanel,
 } from '../features/articulos/ArticleWorkflowMeta';
+import { CoauthorsMentionInput } from '../features/articulos/CoauthorsMentionInput';
+
+interface ManuscriptDraft {
+  title: string;
+  abstract: string;
+  coauthorsInput: string;
+  convocatoriaId: string;
+  specialtyId: string;
+}
+
+const getDraftStorageKey = (userId?: number): string | null =>
+  typeof userId === 'number' && Number.isInteger(userId) && userId > 0
+    ? `hief:manuscript-draft:${userId}`
+    : null;
+
+const readManuscriptDraft = (storageKey: string): ManuscriptDraft | null => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    const candidate = parsed as Partial<Record<keyof ManuscriptDraft, unknown>>;
+    return {
+      title: typeof candidate.title === 'string' ? candidate.title : '',
+      abstract:
+        typeof candidate.abstract === 'string' ? candidate.abstract : '',
+      coauthorsInput:
+        typeof candidate.coauthorsInput === 'string'
+          ? candidate.coauthorsInput
+          : '',
+      convocatoriaId:
+        typeof candidate.convocatoriaId === 'string'
+          ? candidate.convocatoriaId
+          : '',
+      specialtyId:
+        typeof candidate.specialtyId === 'string' ? candidate.specialtyId : '',
+    };
+  } catch {
+    return null;
+  }
+};
 
 const formatClosingDate = (isoDate: string): string => {
   const date = new Date(isoDate);
@@ -40,12 +86,18 @@ const formatClosingDate = (isoDate: string): string => {
 };
 
 const parseCoauthorsInput = (value: string): string[] =>
-  value
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean);
+  Array.from(
+    new Set(
+      value
+        .split(',')
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0 && !item.startsWith('@')),
+    ),
+  );
 
 export const MisArticulos = () => {
+  const { user } = useAuth();
+  const draftStorageKey = getDraftStorageKey(user?.id);
   const [searchParams, setSearchParams] = useSearchParams();
   const initialConvocatoriaParam = searchParams.get('convocatoriaId');
   const parsedInitialConvocatoria = initialConvocatoriaParam
@@ -61,6 +113,9 @@ export const MisArticulos = () => {
     Convocatoria[]
   >([]);
   const [especialidades, setEspecialidades] = useState<Especialidad[]>([]);
+  const [coautoresDisponibles, setCoautoresDisponibles] = useState<
+    CoauthorCandidate[]
+  >([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(hasValidQueryConvocatoria);
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -75,6 +130,10 @@ export const MisArticulos = () => {
   );
   const [specialtyId, setSpecialtyId] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [hydratedStorageKey, setHydratedStorageKey] = useState<string | null>(
+    null,
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -93,17 +152,29 @@ export const MisArticulos = () => {
   const cargarDatos = useCallback(async () => {
     try {
       setLoading(true);
-      const [articulosResult, convocatoriasResult, especialidadesResult] =
-        await Promise.allSettled([
-          getMisArticulos(),
-          getConvocatoriasPublicas(),
-          getEspecialidades(),
-        ]);
+      const [
+        articulosResult,
+        convocatoriasResult,
+        especialidadesResult,
+        coautoresResult,
+      ] = await Promise.allSettled([
+        getMisArticulos(),
+        getConvocatoriasPublicas(),
+        getEspecialidades(),
+        getCoautoresDisponibles(),
+      ]);
 
       setArticulos(
         articulosResult.status === 'fulfilled' &&
           Array.isArray(articulosResult.value)
           ? articulosResult.value
+          : [],
+      );
+
+      setCoautoresDisponibles(
+        coautoresResult.status === 'fulfilled' &&
+          Array.isArray(coautoresResult.value)
+          ? coautoresResult.value
           : [],
       );
 
@@ -150,10 +221,96 @@ export const MisArticulos = () => {
   }, [cargarDatos]);
 
   useEffect(() => {
+    if (!draftStorageKey) {
+      setHydratedStorageKey(null);
+      return;
+    }
+
+    const savedDraft = readManuscriptDraft(draftStorageKey);
+    if (savedDraft) {
+      setTitle(savedDraft.title);
+      setAbstract(savedDraft.abstract);
+      setCoauthorsInput(savedDraft.coauthorsInput);
+      if (!hasValidQueryConvocatoria && savedDraft.convocatoriaId) {
+        setConvocatoriaId(savedDraft.convocatoriaId);
+      }
+      if (savedDraft.specialtyId) {
+        setSpecialtyId(savedDraft.specialtyId);
+      }
+    }
+    setHydratedStorageKey(draftStorageKey);
+  }, [draftStorageKey, hasValidQueryConvocatoria]);
+
+  useEffect(() => {
+    if (!draftStorageKey || hydratedStorageKey !== draftStorageKey) return;
+
+    try {
+      if (!title.trim() && !abstract.trim() && !coauthorsInput.trim()) {
+        window.localStorage.removeItem(draftStorageKey);
+        return;
+      }
+
+      const payload: ManuscriptDraft = {
+        title,
+        abstract,
+        coauthorsInput,
+        convocatoriaId,
+        specialtyId,
+      };
+      window.localStorage.setItem(draftStorageKey, JSON.stringify(payload));
+    } catch {
+      // Ignorar errores de almacenamiento local (cuota o modo privado)
+    }
+  }, [
+    abstract,
+    coauthorsInput,
+    convocatoriaId,
+    draftStorageKey,
+    hydratedStorageKey,
+    specialtyId,
+    title,
+  ]);
+
+  useEffect(() => {
     if (!hasValidQueryConvocatoria) return;
     setShowForm(true);
     setConvocatoriaId(String(parsedInitialConvocatoria));
   }, [hasValidQueryConvocatoria, parsedInitialConvocatoria]);
+
+  useEffect(() => {
+    const rawId = searchParams.get('articuloId');
+    if (!rawId || loading) return;
+
+    const targetId = Number(rawId);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('articuloId');
+    setSearchParams(nextParams, { replace: true });
+
+    if (!Number.isInteger(targetId) || targetId <= 0) return;
+
+    const match = articulos.find((item) => item.id === targetId);
+    if (match) {
+      setExpandedId(match.id);
+    }
+  }, [articulos, loading, searchParams, setSearchParams]);
+
+  const clearDraft = () => {
+    if (draftStorageKey && typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem(draftStorageKey);
+      } catch {
+        // Ignorar errores de almacenamiento local
+      }
+    }
+    setTitle('');
+    setAbstract('');
+    setCoauthorsInput('');
+    setFile(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+    setError('');
+  };
 
   const handleCloseForm = () => {
     setShowForm(false);
@@ -223,10 +380,7 @@ export const MisArticulos = () => {
 
       await subirManuscrito(formData);
 
-      setTitle('');
-      setAbstract('');
-      setCoauthorsInput('');
-      setFile(null);
+      clearDraft();
       handleCloseForm();
       setGlobalSuccess(
         'Manuscrito enviado correctamente. Ingresó en estado Pendiente para evaluación del DDI.',
@@ -302,6 +456,10 @@ export const MisArticulos = () => {
     }
   };
 
+  const hasDraft = Boolean(
+    title.trim() || abstract.trim() || coauthorsInput.trim() || file,
+  );
+
   const canSubmit =
     convocatoriasAbiertas.length > 0 &&
     especialidades.length > 0 &&
@@ -327,7 +485,8 @@ export const MisArticulos = () => {
             onClick={() => setShowForm(true)}
             className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#087d70] px-4 text-[12px] font-semibold text-white transition hover:bg-[#07584f]"
           >
-            <Plus size={15} /> Nuevo Manuscrito
+            <Plus size={15} />{' '}
+            {hasDraft ? 'Continuar borrador' : 'Nuevo Manuscrito'}
           </button>
         )}
       </section>
@@ -350,17 +509,38 @@ export const MisArticulos = () => {
 
       {showForm && (
         <section className="page-enter rounded-[22px] border border-[#d5e6df] bg-[#fcfefd] p-6 md:p-8">
-          <div className="mb-6 flex items-center justify-between border-b border-[#e3eee9] pb-4">
-            <h3 className="text-[16px] font-semibold text-[#173d3b]">
-              Someter Nuevo Artículo
-            </h3>
-            <button
-              type="button"
-              onClick={handleCloseForm}
-              className="text-[#52766d] hover:text-[#173d3b]"
-            >
-              <X size={18} />
-            </button>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#e3eee9] pb-4">
+            <div>
+              <h3 className="text-[16px] font-semibold text-[#173d3b]">
+                Someter Nuevo Artículo
+              </h3>
+              {hasDraft && (
+                <p className="mt-0.5 text-[11px] text-[#087366]">
+                  Borrador guardado automáticamente
+                </p>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              {hasDraft && (
+                <button
+                  type="button"
+                  onClick={clearDraft}
+                  disabled={isSubmitting}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#e3c9c6] px-2.5 py-1 text-[11px] font-medium text-[#8b352f] transition hover:bg-[#fdf3f2] disabled:opacity-60"
+                >
+                  <Trash2 size={12} /> Descartar borrador
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleCloseForm}
+                aria-label="Cerrar formulario (se conserva el borrador)"
+                title="Cerrar (se conserva el borrador)"
+                className="text-[#52766d] hover:text-[#173d3b]"
+              >
+                <X size={18} />
+              </button>
+            </div>
           </div>
           <form onSubmit={handleSubmit} className="max-w-2xl space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -435,21 +615,22 @@ export const MisArticulos = () => {
               />
             </label>
 
-            <label className="block">
+            <div className="block">
               <span className="mb-2 block text-[11px] font-semibold text-[#244f47]">
                 Co-autores{' '}
                 <span className="font-normal text-[#78918a]">
-                  (opcional, separados por coma)
+                  (opcional: escribí @ para mencionar usuarios o separá por coma)
                 </span>
               </span>
-              <input
-                type="text"
+              <CoauthorsMentionInput
                 value={coauthorsInput}
-                onChange={(e) => setCoauthorsInput(e.target.value)}
-                placeholder="Ej. Dra. María Gómez, Dr. Juan Pérez"
-                className="h-11 w-full rounded-xl border border-[#bfdcd0] bg-[#fcfefd] px-4 text-[13px] text-[#173d3b] outline-none transition focus:border-[#087d70] focus:ring-4 focus:ring-[#bce8d8]/70"
+                onChange={setCoauthorsInput}
+                candidates={coautoresDisponibles}
+                disabled={isSubmitting}
+                placeholder="Escribí @ para buscar usuarios o ingresá nombres..."
+                inputClassName="h-11 w-full rounded-xl border border-[#bfdcd0] bg-[#fcfefd] px-4 text-[13px] text-[#173d3b] outline-none transition focus:border-[#087d70] focus:ring-4 focus:ring-[#bce8d8]/70"
               />
-            </label>
+            </div>
 
             <label className="block">
               <span className="mb-2 block text-[11px] font-semibold text-[#244f47]">
@@ -467,6 +648,7 @@ export const MisArticulos = () => {
 
             <div className="rounded-xl border border-dashed border-[#82c4a9] bg-[#f3faf6] p-6 text-center">
               <input
+                ref={fileInputRef}
                 type="file"
                 id="file-upload"
                 accept="application/pdf"
@@ -497,12 +679,12 @@ export const MisArticulos = () => {
               <button
                 type="submit"
                 disabled={!canSubmit}
-                className="group flex h-11 items-center justify-center gap-2 rounded-xl bg-[#087d70] px-6 text-[13px] font-semibold text-white transition hover:bg-[#07584f] disabled:cursor-not-allowed disabled:opacity-60"
+                className="group flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#087d70] px-6 py-2.5 text-center text-[13px] font-semibold text-white transition hover:bg-[#07584f] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
               >
                 {isSubmitting ? (
-                  <Loader2 className="animate-spin" size={16} />
+                  <Loader2 className="shrink-0 animate-spin" size={16} />
                 ) : (
-                  <FileUp size={16} />
+                  <FileUp className="shrink-0" size={16} />
                 )}
                 {isSubmitting ? 'Subiendo...' : 'Enviar a Mesa de Entrada (DDI)'}
               </button>
@@ -617,9 +799,9 @@ export const MisArticulos = () => {
                       <button
                         type="button"
                         onClick={() => openCorrectionForm(articulo)}
-                        className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-[#087d70] px-4 text-[12px] font-semibold text-white transition hover:bg-[#07584f]"
+                        className="inline-flex min-h-[40px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#087d70] px-4 py-2 text-center text-[12px] font-semibold text-white transition hover:bg-[#07584f] sm:w-auto"
                       >
-                        <UploadCloud size={15} />
+                        <UploadCloud className="shrink-0" size={15} />
                         Subir versión corregida (v{latestVersionNum + 1})
                       </button>
                     )}
@@ -692,19 +874,19 @@ export const MisArticulos = () => {
                             className="h-10 w-full rounded-xl border border-[#bfdcd0] bg-white px-3 text-xs text-[#173d3b] outline-none focus:border-[#087d70]"
                           />
                         </label>
-                        <label className="block">
+                        <div className="block">
                           <span className="mb-1.5 block text-[11px] font-semibold text-[#244f47]">
-                            Co-autores (separados por coma)
+                            Co-autores (escribí @ o separá por coma)
                           </span>
-                          <input
-                            type="text"
+                          <CoauthorsMentionInput
                             value={correctionCoauthors}
-                            onChange={(e) =>
-                              setCorrectionCoauthors(e.target.value)
-                            }
-                            className="h-10 w-full rounded-xl border border-[#bfdcd0] bg-white px-3 text-xs text-[#173d3b] outline-none focus:border-[#087d70]"
+                            onChange={setCorrectionCoauthors}
+                            candidates={coautoresDisponibles}
+                            disabled={isSubmittingCorrection}
+                            placeholder="Escribí @ para elegir usuarios..."
+                            inputClassName="h-10 w-full rounded-xl border border-[#bfdcd0] bg-white px-3 text-xs text-[#173d3b] outline-none focus:border-[#087d70]"
                           />
-                        </label>
+                        </div>
                       </div>
 
                       <label className="block">
@@ -721,18 +903,37 @@ export const MisArticulos = () => {
                         />
                       </label>
 
-                      <label className="block">
+                      <div>
                         <span className="mb-1.5 block text-[11px] font-semibold text-[#244f47]">
                           Nuevo archivo PDF corregido *
                         </span>
-                        <input
-                          type="file"
-                          accept="application/pdf"
-                          required
-                          onChange={handleCorrectionFileChange}
-                          className="block w-full cursor-pointer rounded-xl border border-dashed border-[#82c4a9] bg-white px-4 py-3 text-xs text-[#385f56] file:mr-3 file:rounded-lg file:border-0 file:bg-[#dff2e9] file:px-3 py-1.5 file:text-xs file:font-semibold file:text-[#07584f]"
-                        />
-                      </label>
+                        <div className="rounded-xl border border-dashed border-[#82c4a9] bg-white p-4 text-center">
+                          <input
+                            id={`correction-file-${articulo.id}`}
+                            type="file"
+                            accept="application/pdf"
+                            className="hidden"
+                            onChange={handleCorrectionFileChange}
+                          />
+                          <label
+                            htmlFor={`correction-file-${articulo.id}`}
+                            className="flex cursor-pointer flex-col items-center gap-1.5"
+                          >
+                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#dff2e9] px-3 py-1.5 text-xs font-semibold text-[#07584f]">
+                              <UploadCloud size={14} />
+                              {correctionFile ? 'Cambiar PDF' : 'Seleccionar archivo PDF'}
+                            </span>
+                            <span className="max-w-full break-all text-xs font-medium text-[#244f47]">
+                              {correctionFile
+                                ? correctionFile.name
+                                : 'Ningún archivo seleccionado'}
+                            </span>
+                            <span className="text-[10px] text-[#526e68]">
+                              Solo formato .pdf (Máx. 10MB)
+                            </span>
+                          </label>
+                        </div>
+                      </div>
 
                       {correctionError && (
                         <p className="text-xs text-rose-700">
@@ -740,23 +941,23 @@ export const MisArticulos = () => {
                         </p>
                       )}
 
-                      <div className="flex justify-end gap-2">
+                      <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
                         <button
                           type="button"
                           onClick={() => setCorrectingArticleId(null)}
-                          className="h-10 rounded-xl border border-[#cfe4dc] bg-white px-4 text-xs font-semibold text-[#385f56] hover:bg-[#f2f7f4]"
+                          className="min-h-[40px] w-full rounded-xl border border-[#cfe4dc] bg-white px-4 py-2 text-xs font-semibold text-[#385f56] hover:bg-[#f2f7f4] sm:w-auto"
                         >
                           Cancelar
                         </button>
                         <button
                           type="submit"
                           disabled={isSubmittingCorrection || !correctionFile}
-                          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#087d70] px-5 text-xs font-semibold text-white transition hover:bg-[#07584f] disabled:opacity-60"
+                          className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl bg-[#087d70] px-5 py-2 text-center text-xs font-semibold text-white transition hover:bg-[#07584f] disabled:opacity-60 sm:w-auto"
                         >
                           {isSubmittingCorrection ? (
-                            <Loader2 className="animate-spin" size={14} />
+                            <Loader2 className="shrink-0 animate-spin" size={14} />
                           ) : (
-                            <FileUp size={14} />
+                            <FileUp className="shrink-0" size={14} />
                           )}
                           {isSubmittingCorrection
                             ? 'Enviando...'

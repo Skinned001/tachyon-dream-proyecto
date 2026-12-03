@@ -1,7 +1,7 @@
 services:
   db:
     image: mysql:8.0
-    container_name: chief-journal-db
+    container_name: hief-journal-db
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: chief_journal
@@ -19,7 +19,7 @@ services:
   backend:
     build:
       context: ./backend
-    container_name: chief-journal-backend
+    container_name: hief-journal-backend
     restart: unless-stopped
     depends_on:
       db:
@@ -38,13 +38,18 @@ services:
       # Poner COOKIE_SECURE=true cuando se sirva detras de HTTPS en produccion
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       AI_SERVICE_URL: http://ai-service:8000
+      EMAIL_HOST: ${EMAIL_HOST:-smtp.gmail.com}
+      EMAIL_PORT: ${EMAIL_PORT:-465}
+      EMAIL_USER: ${EMAIL_USER:-}
+      EMAIL_PASS: ${EMAIL_PASS:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
     volumes:
       - uploads_data:/app/uploads
 
   ai-service:
     build:
       context: ./ai-service
-    container_name: chief-journal-ai
+    container_name: hief-journal-ai
     restart: unless-stopped
     ports:
       - "127.0.0.1:8000:8000"
@@ -61,7 +66,7 @@ services:
       context: ./frontend
       args:
         VITE_API_URL: /api
-    container_name: chief-journal-frontend
+    container_name: hief-journal-frontend
     restart: unless-stopped
     depends_on:
       - backend

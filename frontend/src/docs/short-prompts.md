@@ -9059,9 +9059,11 @@ Confirmame que aplicaste los 3 cambios y si `npm run build` pasó.
 # Tarea 113 (Backend): Configurar Nodemailer y variables de entorno
 
 ## Contexto
+
 Necesitamos enviar un correo electrónico automático al usuario cuando el Administrador habilite su cuenta.
 
 ## Objetivo
+
 1. Instalar Nodemailer.
 2. Configurar las variables de entorno para el correo.
 3. Crear un servicio de envío de correos.
@@ -9069,14 +9071,18 @@ Necesitamos enviar un correo electrónico automático al usuario cuando el Admin
 ## Lo que debés hacer
 
 ### 1. Instalar dependencias
+
 Ejecutar en la terminal (dentro de la carpeta del backend):
+
 ```bash
 npm install nodemailer
 npm install -D @types/nodemailer
 ```
 
 ### 2. Configurar variables de entorno (`.env`)
+
 Agregar estas variables al archivo `.env` de tu backend (y también al `.env.example`):
+
 ```env
 # Configuración de correo (Ejemplo con Gmail)
 EMAIL_HOST=smtp.gmail.com
@@ -9084,18 +9090,20 @@ EMAIL_PORT=465
 EMAIL_USER=tu_correo_institucional@gmail.com
 EMAIL_PASS=tu_contraseña_de_aplicacion
 ```
-*(Nota para el humano: En Gmail, no sirve la contraseña normal. Hay que activar la verificación en 2 pasos y generar una "Contraseña de aplicación" en la configuración de seguridad de Google).*
+
+_(Nota para el humano: En Gmail, no sirve la contraseña normal. Hay que activar la verificación en 2 pasos y generar una "Contraseña de aplicación" en la configuración de seguridad de Google)._
 
 ### 3. Crear el servicio `src/utils/mailer.ts`
+
 ```typescript
-import nodemailer from 'nodemailer';
-import dotenv from 'dotenv';
+import nodemailer from "nodemailer";
+import dotenv from "dotenv";
 
 dotenv.config();
 
 // Creamos el transportador (conexión con el servidor de correo)
 const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST || 'smtp.gmail.com',
+  host: process.env.EMAIL_HOST || "smtp.gmail.com",
   port: Number(process.env.EMAIL_PORT) || 465,
   secure: true, // true para el puerto 465
   auth: {
@@ -9109,7 +9117,7 @@ export const sendActivationEmail = async (to: string, name: string) => {
     const info = await transporter.sendMail({
       from: `"Portal Científico Evita" <${process.env.EMAIL_USER}>`,
       to,
-      subject: '¡Tu cuenta ha sido habilitada! - Portal Científico Evita',
+      subject: "¡Tu cuenta ha sido habilitada! - Portal Científico Evita",
       html: `
         <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e5e7eb; border-radius: 8px;">
           <h2 style="color: #2563eb;">¡Hola ${name}!</h2>
@@ -9122,68 +9130,125 @@ export const sendActivationEmail = async (to: string, name: string) => {
         </div>
       `,
     });
-    console.log('Correo enviado: %s', info.messageId);
+    console.log("Correo enviado: %s", info.messageId);
     return true;
   } catch (error) {
-    console.error('Error al enviar correo:', error);
+    console.error("Error al enviar correo:", error);
     return false;
   }
 };
 ```
 
 ### 4. Verificación
+
 - Correr `npm run build` para verificar que no haya errores de TypeScript.
+
 # Tarea 116: Corregir lógica de usuario deshabilitado y verificar correo
 
 ## Contexto
+
 1. El envío de correo falla por configuración SMTP (el humano ya sabe que debe usar una Contraseña de Aplicación de Gmail).
 2. **Error grave de lógica:** Al deshabilitar un usuario, la tabla lo muestra como "Pendiente de aprobación" en lugar de "Deshabilitado". Esto ocurre porque el frontend o backend están mezclando el estado `active: false` con el estado de "Invitado pendiente" (`is_guest: true`).
 
 ## Lo que debés hacer
 
 ### 1. Backend - Revisar la lógica de estados
+
 En `src/modules/usuarios/usuarios.controller.ts`:
+
 - La función `updateUsuario` solo debe cambiar `active` a `false` cuando se deshabilita. No debe tocar `is_guest` ni poner el estado en "Pendiente".
 - Asegurarse de que el endpoint que devuelve las "Solicitudes Pendientes" filtre por `active: false` Y `is_guest: true`. Si solo filtra por `active: false`, va a mostrar a los usuarios deshabilitados como si fueran nuevos.
 
 ### 2. Frontend - Corregir la tabla de Admin (`AdminUsuarios.tsx`)
+
 En la tabla de usuarios, el estado debe calcularse así:
+
 ```tsx
 // Lógica para el badge de estado:
 const getStatusBadge = (user: User) => {
   if (user.active) {
-    return <span className="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-700">Habilitada</span>;
+    return (
+      <span className="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-700">
+        Habilitada
+      </span>
+    );
   }
-  
+
   // Si no está activo, pero es un invitado recién registrado y no tiene fecha de aprobación
   if (user.is_guest) {
-    return <span className="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-700">Pendiente</span>;
+    return (
+      <span className="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-700">
+        Pendiente
+      </span>
+    );
   }
 
   // Si no está activo y no es invitado (o ya fue aprobado antes), está Deshabilitado
-  return <span className="px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-700">Deshabilitada</span>;
+  return (
+    <span className="px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-700">
+      Deshabilitada
+    </span>
+  );
 };
 
 // En la tabla, reemplazar la celda del estado por:
-<td className="py-3 px-4">
-  {getStatusBadge(u)}
-</td>
+<td className="py-3 px-4">{getStatusBadge(u)}</td>;
 ```
 
 ### 3. Frontend - Corregir la pestaña de "Solicitudes Pendientes"
+
 Si la pestaña de Solicitudes Pendientes se está trayendo a todos los usuarios inactivos, ajustar el `useEffect` o la función que los trae para que solo muestre a los que cumplen la condición:
+
 ```typescript
-const pendientes = usuarios.filter(u => !u.active && u.is_guest);
+const pendientes = usuarios.filter((u) => !u.active && u.is_guest);
 // O si se hace desde el backend, asegurarse de que la URL pida solo los pendientes.
 ```
 
 ### 4. Backend - Mejorar el log de error de correo
+
 En `src/utils/mailer.ts`, asegurarse de que si el correo falla, el error se muestre claramente en la consola del backend (ej. `console.error('Error de SMTP:', error.message)`), para que el humano sepa si es por contraseña o por puerto.
 
 ### 5. Verificación
+
 - Correr `npm run build` en ambos proyectos.
 - Probar deshabilitar a un usuario: debe decir "Deshabilitada" en rojo.
 - Probar la pestaña de pendientes: solo debe mostrar a los invitados nuevos.
 
 ## Respuesta esperada
+
 Confirmame que la lógica de estados fue corregida y si `npm run build` pasó.
+
+# Prompt 117:
+bien intentemos corregir estos problemas visuales que aparecieron en esta sesion en el celular que es el boton de volver atras en la primera se ve incomodo y encima tapa todo lo del frente deberiamos de ajustarlo, el segudo es sobre las notifaciones esta se encuentrann descolocadas y deberia de verse mas de frente
+
+
+# Prompt 118:
+te mandare algunas cosas que anote mientras probaba el sistema en mi celulat
+"no salió una notificación indicando que un nuevo manuscrito apareció en la mesa de entrada"
+"al entrar en comite y darle a las notificacione sobre que un elemento asignado al darle click no me redirigui al apartado para revisar el elemento"
+esta ultima abria que hacer una funcion para esto ya que las notificaciones no lo tiene
+
+
+# Prompt 119
+1.otro error visual desde tanto en el seleccionar como el elemento seleccionado.
+nota:podrías hacer que el nombre de los autores se muestre como los de whasatt donde colocar un @ y te sale los usuarios disponible y colocar el que es un coautor
+2.error en las notificaciones y no me redirige cunas son presionadas
+3.esto nose si esta bien pero ese historia productos es global, es decir estaba planteado que todo los usuarios que quieren crear un manuscrito puedan ver el historia de producto de la plataforma o solamente los suyo
+
+# Prompt 120
+esto es algo importante a solucionar cuando un usuario sale de entregar un nuevo manus escrito se pierde todo lo que este ya escribio y tiene que volver a escribirlo lo que 
+
+# Prompt 121
+
+bien otra cosa que quiero que arregles es el nombre de los contenederos  ✔ Container chief-journal-backend         Running                                0.0s
+ ✔ Container chief-journal-ai              Running                                0.0s
+ ✔ Container chief-journal-db              Recreated                              4.2s
+ ✔ Container chief-journal-frontend        Started                               10.6s
+ ✔ Container hief-journal-db   
+como puedes ver unicamente el ultimo esta bien los otros tiene el mismo problema de chief
+
+# Prompt 122
+bien hay una cosa que puede intentar hacer y es si pueds hacer mas chico el coso de arriba no me acuerdo como se llama en donde se encuentra el nombre de la seccion y el tambien poder acceder al pefil ya que este header tiene un boton para redirigirte al el como funcione pero no se puede ver de forma vertical tambien otra solucion seria que si esta en verticar dejarle el iconito que tiene y asi al darle click te rediriga a la seccion de ayudas
+
+# Prompt 123
+bien hay una cosa que puede intentar hacer y es si pueds hacer mas chico el coso de arriba no me acuerdo como se llama en donde se encuentra el nombre de la seccion y el tambien poder acceder al pefil ya que este header tiene un boton para redirigirte al el como funcione pero no se puede ver de forma vertical tambien otra solucion seria que si esta en verticar dejarle el iconito que tiene y asi al darle click te rediriga a la seccion de ayudas

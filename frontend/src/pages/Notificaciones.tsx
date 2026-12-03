@@ -21,8 +21,8 @@ import { formatDateTime } from '../utils/formatDate';
 type FilterMode = 'ALL' | 'UNREAD';
 
 export const Notificaciones = () => {
-  const navigate = useNavigate();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [notifs, setNotifs] = useState<Notificacion[]>([]);
   const [noLeidasCount, setNoLeidasCount] = useState(0);
   const [filter, setFilter] = useState<FilterMode>('ALL');

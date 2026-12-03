@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
@@ -28,6 +29,7 @@ import {
 } from '../features/articulos/ArticleWorkflowMeta';
 
 export const MesaEntradaDDI = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [articulos, setArticulos] = useState<Articulo[]>([]);
   const [revisores, setRevisores] = useState<ReviewerCandidate[]>([]);
   const [loading, setLoading] = useState(true);
@@ -82,6 +84,24 @@ export const MesaEntradaDDI = () => {
     () => articulos.filter((item) => item.status !== 'PENDIENTE'),
     [articulos],
   );
+
+  useEffect(() => {
+    const rawId = searchParams.get('articuloId');
+    if (!rawId || loading) return;
+
+    const targetId = Number(rawId);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('articuloId');
+    setSearchParams(nextParams, { replace: true });
+
+    if (!Number.isInteger(targetId) || targetId <= 0) return;
+
+    const match = articulos.find((item) => item.id === targetId);
+    if (!match) return;
+
+    setActiveTab(match.status === 'PENDIENTE' ? 'pendientes' : 'seguimiento');
+    setExpandedId(match.id);
+  }, [articulos, loading, searchParams, setSearchParams]);
 
   const handleToggleRevisor = (articuloId: number, reviewerId: number) => {
     setAsignaciones((prev) => {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   CheckCircle2,
@@ -25,6 +26,7 @@ import {
 } from '../features/articulos/ArticleWorkflowMeta';
 
 export const Revisiones = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [articulos, setArticulos] = useState<Articulo[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -84,7 +86,7 @@ export const Revisiones = () => {
     [articulos],
   );
 
-  const openEvaluation = (articulo: Articulo) => {
+  const openEvaluation = useCallback((articulo: Articulo) => {
     setEvaluando(articulo);
     setVerdict('');
     setComments('');
@@ -92,7 +94,31 @@ export const Revisiones = () => {
     setObservations([]);
     setFormError('');
     setFeedback('');
-  };
+  }, []);
+
+  useEffect(() => {
+    const rawId = searchParams.get('articuloId');
+    if (!rawId || loading) return;
+
+    const targetId = Number(rawId);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('articuloId');
+    setSearchParams(nextParams, { replace: true });
+
+    if (!Number.isInteger(targetId) || targetId <= 0) return;
+
+    const pendingMatch = pendientes.find((item) => item.id === targetId);
+    if (pendingMatch) {
+      setActiveTab('pendientes');
+      openEvaluation(pendingMatch);
+      return;
+    }
+
+    const historyMatch = historial.find((item) => item.id === targetId);
+    if (historyMatch) {
+      setActiveTab('historial');
+    }
+  }, [historial, loading, openEvaluation, pendientes, searchParams, setSearchParams]);
 
   const handleAddObservation = () => {
     const trimmed = observationInput.trim();

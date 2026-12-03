@@ -17,6 +17,13 @@ router.get(
   articuloController.listarRevisores,
 );
 
+router.get(
+  '/coautores',
+  authenticateJWT,
+  requireAuthor,
+  articuloController.listarCoautores,
+);
+
 router.post(
   '/',
   authenticateJWT,

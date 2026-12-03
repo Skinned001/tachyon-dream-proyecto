@@ -357,10 +357,11 @@ export class UsuariosController {
           } else {
             await sendDeactivationEmail(user.email, fullName);
           }
-        } catch {
+        } catch (error: unknown) {
           warning = activated
             ? 'La cuenta fue habilitada, pero no se pudo enviar el correo. Verifica la configuración de correo.'
             : 'La cuenta fue deshabilitada, pero no se pudo enviar el correo. Verifica la configuración de correo.';
+          console.error('No se pudo enviar el correo de estado de cuenta:', error);
         }
       }
       await registrarAuditoria({
@@ -418,9 +419,10 @@ export class UsuariosController {
             user.email,
             `${user.first_name} ${user.last_name}`,
           );
-        } catch {
+        } catch (error: unknown) {
           warning =
             'La cuenta fue deshabilitada, pero no se pudo enviar el correo. Verifica la configuración de correo.';
+          console.error('No se pudo enviar el correo de suspensión:', error);
         }
       }
       await registrarAuditoria({
