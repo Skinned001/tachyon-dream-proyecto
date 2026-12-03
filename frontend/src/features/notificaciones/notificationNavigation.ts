@@ -38,7 +38,10 @@ export function resolveNotificationTarget(
 
     case 'MANUSCRITO_CORREGIDO':
       if (role === 'EDITOR') {
-        return { path: '/editor', label: 'Ir al Panel Editorial' };
+        return {
+          path: `/editor${articleQuery}`,
+          label: 'Ir al Panel Editorial',
+        };
       }
       if (role === 'COMITE' || role === 'ADMIN') {
         return {
@@ -53,12 +56,37 @@ export function resolveNotificationTarget(
 
     case 'MANUSCRITO_APROBADO_PUBLICACION':
       if (isEditorialManager) {
-        return { path: '/editor', label: 'Ir al Panel Editorial' };
+        return {
+          path: `/editor${articleQuery}`,
+          label: 'Ir al Panel Editorial',
+        };
       }
       return {
         path: `/mis-articulos${articleQuery}`,
         label: 'Ir a Mis Artículos',
       };
+
+    case 'ANALISIS_IA_COMPLETADO':
+    case 'ANALISIS_IA_FALLIDO':
+      if (role === 'COMITE') {
+        return {
+          path: `/revisiones${articleQuery}`,
+          label: 'Ver análisis IA en Revisiones',
+        };
+      }
+      if (role === 'EDITOR') {
+        return {
+          path: `/editor${articleQuery}`,
+          label: 'Ver análisis IA en Panel Editorial',
+        };
+      }
+      if (role === 'DDI' || role === 'ADMIN') {
+        return {
+          path: `/mesa-entrada${articleQuery}`,
+          label: 'Ver análisis IA en Mesa de Entrada',
+        };
+      }
+      return { path: '/dashboard', label: 'Ir al Panel Principal' };
 
     case 'MANUSCRITO_EN_REVISION':
     case 'MANUSCRITO_RECHAZADO_DDI':

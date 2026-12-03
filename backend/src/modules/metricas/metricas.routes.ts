@@ -9,7 +9,7 @@ const controller = new MetricasController();
 
 const trackRateLimiter = createRateLimiter({
   windowMs: 60 * 1000,
-  maxRequests: 120,
+  maxRequests: 300,
   message: 'Límite de eventos alcanzado temporalmente.',
 });
 

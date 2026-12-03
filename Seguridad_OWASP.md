@@ -41,7 +41,7 @@ Tras aplicar las medidas de hardening y reconstruir las imágenes Docker, las **
   - Limitador de tasa por IP en memoria con limpieza automática de ventanas expiradas y cabeceras estándar `X-RateLimit-Limit`, `X-RateLimit-Remaining` y `Retry-After` (`429 Too Many Requests`):
     - `POST /api/auth/login` (`backend/src/modules/auth/auth.routes.ts`): máximo **25 solicitudes / 15 min** por IP (complementa el bloqueo de 10 intentos fallidos por cuenta).
     - `POST /api/auth/register`: máximo **10 solicitudes / 15 min** por IP.
-    - `POST /api/metricas/track` (`backend/src/modules/metricas/metricas.routes.ts`): máximo **120 eventos / min** por IP.
+    - `POST /api/metricas/track` (`backend/src/modules/metricas/metricas.routes.ts`): máximo **300 eventos / min** por IP.
 
 ### 3.2 Proxy inverso Docker Nginx (`frontend/nginx.conf`)
 - `server_tokens off;` para ocultar la versión exacta de Nginx.

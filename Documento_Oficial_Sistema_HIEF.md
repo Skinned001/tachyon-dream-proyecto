@@ -37,13 +37,13 @@ El desarrollo se ejecutó bajo un enfoque de **Desarrollo Guiado por Especificac
 - **Biblioteca Personal (*Mis guardados*):** los usuarios autenticados pueden marcar artículos y manuales como favoritos para acceso rápido desde el panel principal.
 
 ### 3.2 Autenticación, Cuentas, Perfiles y Restablecimiento de Contraseña
-- **Registro con validación administrativa (`/registro`):** los profesionales solicitan alta adjuntando su credencial profesional (PDF/imagen). La cuenta nace inactiva hasta su aprobación o rechazo justificado por un Administrador.
+- **Registro con validación administrativa y trazabilidad de convocatoria (`/registro`):** los profesionales solicitan alta adjuntando su credencial profesional (PDF/imagen) y pudiendo indicar la **convocatoria abierta** por la cual se postulan. La cuenta nace inactiva hasta su aprobación o rechazo justificado por un Administrador, quien puede confirmar la convocatoria de aceptación e inspeccionar la ficha completa del usuario (*Ver detalles*, badge **Autor Invitado**, fechas, comentarios y credencial).
 - **Inicio de sesión seguro (`/login`):** autenticación con cookies `HttpOnly` + `SameSite`, bloqueo automático por 30 minutos tras 10 intentos fallidos y cierre forzado en tiempo real si un Administrador deshabilita la cuenta.
 - **Solicitud de restablecimiento de contraseña (*"¿Olvidaste tu contraseña?"*):** desde la pantalla de ingreso, cualquier usuario puede enviar una solicitud al equipo Administrador con respuesta anti-enumeración; el Administrador recibe una notificación directa para generar una contraseña temporal desde Gestión de Usuarios.
 - **Mi Perfil (`/perfil`):** edición de nombre, apellido, nombre de usuario y fotografía de perfil, visualización de rol/estado y cambio voluntario de contraseña.
 
 ### 3.3 Ciclo Editorial Doble Ciego en Cuatro Etapas
-1. **Envío y Versionado Inmutable (`/mis-articulos`):** los autores habilitados cargan manuscritos PDF (hasta 10 MB) asociados obligatoriamente a una convocatoria en estado `ABIERTA`. Ante observaciones, suben nuevas versiones (`v2`, `v3`, ...) preservando el historial completo de archivos.
+1. **Envío, Autoguardado, Coautores y Versionado Inmutable (`/mis-articulos`):** los autores habilitados cargan manuscritos PDF (hasta 10 MB) asociados obligatoriamente a una convocatoria en estado `ABIERTA`, con autoguardado automático del formulario y mención/búsqueda de coautores registrados. Ante observaciones, suben nuevas versiones (`v2`, `v3`, ...) preservando el historial completo de archivos.
 2. **Mesa de Entrada DDI (`/mesa-entrada`):** Docencia e Investigación evalúa la pertinencia inicial del trabajo, pudiendo rechazarlo en admisión con justificación o derivarlo al Comité Científico asignando **1 o 3 evaluadores**.
 3. **Revisión por Pares Doble Ciego (`/revisiones`):** cada miembro del Comité accede únicamente a los manuscritos asignados sin conocer la identidad del autor y emite su dictamen (*Aprobado*, *Revisión menor*, *Revisión mayor* o *Rechazado*) con comentarios obligatorios para el autor (mostrados de forma anónima) y notas internas. Cuando se asignan 3 jueces, el sistema consolida la decisión colegiada.
 4. **Publicación, Visibilidad y Retiro Controlado (`/editor`):** el Editor valida correcciones finales, publica trabajos aprobados con impacto inmediato en la Biblioteca pública y puede retirar (despublicar a privado) un artículo publicado exigiendo re-autenticación con contraseña y motivo auditable.
@@ -56,11 +56,11 @@ El desarrollo se ejecutó bajo un enfoque de **Desarrollo Guiado por Especificac
 ### 3.5 Gestión de Contenidos, Notificaciones, Métricas, Auditoría e IA
 - **Documentos Institucionales (`/recursos-biblioteca`):** carga y baja de manuales, protocolos, guías clínicas y normativas en PDF (hasta 20 MB) con control de visibilidad.
 - **Gestión del Portal (`/gestion-portal`):** administración de ediciones completas de la Revista Oficial HIEF (PDF hasta 50 MB + portada) y publicación de novedades institucionales.
-- **Notificaciones Responsivas (`/notificaciones` y campana global):** avisos en tiempo real por cambios editoriales, convocatorias, registros pendientes y pedidos de restablecimiento de contraseña, con redirección directa a la sección pertinente según rol y preferencia de silenciamiento de convocatorias.
+- **Notificaciones Responsivas (`/notificaciones` y campana global):** avisos en tiempo real por cambios editoriales, resultados de análisis IA, convocatorias, registros pendientes y pedidos de restablecimiento de contraseña, con redirección directa al artículo o sección pertinente según rol y preferencia de silenciamiento de convocatorias.
 - **Métricas Analíticas (`/admin/metricas`):** tablero visual con registros de vistas y descargas (incluyendo accesos anónimos desde la biblioteca pública), distribución de artículos por estado, actividad por especialidad y tiempos promedio de revisión.
 - **Auditoría Inmutable (`/admin/auditoria`):** registro cronológico filtrable y paginado de todas las acciones administrativas, de seguridad y editoriales.
 - **Manual de Usuario Integrado (`/ayuda`):** guía interactiva dentro del sistema filtrada según el rol del usuario.
-- **Prototipo de Análisis de Similitud IA (`/analisis-similitud`):** herramienta de apoyo conectada al microservicio FastAPI para análisis preliminar de similitud textual entre manuscritos.
+- **Análisis Automatizado de Similitud IA (`/analisis-similitud` y flujo editorial):** microservicio FastAPI integrado al circuito editorial que ejecuta análisis de similitud textual sobre manuscritos y notifica automáticamente a DDI, Comité y Editor como herramienta de apoyo técnico.
 
 ---
 
