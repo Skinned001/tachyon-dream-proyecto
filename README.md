@@ -71,12 +71,19 @@ El backend local se conecta por defecto a `http://localhost:8000`. Si también
 inicias el backend con Docker Compose, el servicio ya tiene configurada la URL
 interna `http://ai-service:8000`.
 
-En la plataforma, abre **Análisis de similitud**. Puedes usar el ejemplo
-sintético incluido o cargar un texto/PDF objetivo y hasta cinco PDFs de
-referencia. La comparación es local y se limita a las fuentes aportadas; no
-busca en internet, no determina plagio y no modifica el estado editorial. Los
-archivos se procesan para la solicitud y el prototipo no guarda informes ni
-documentos de referencia. No cargues información sensible de pacientes.
+Al enviar un manuscrito (`v1`) o subir una versión corregida (`v2+`), el backend
+dispara automáticamente el análisis asistido de similitud en segundo plano contra
+el corpus interno HIEF (`uploads/articles/` publicados y `uploads/library/`
+públicos) y las APIs científicas gratuitas (`OpenAlex`, `Crossref`, `Europe PMC`,
+solo con frases clave sanitizadas). El informe se guarda por versión para consulta
+de `DDI`, `COMITE` asignado, `EDITOR` y `ADMIN`, quienes además reciben una
+notificación con el resumen de resultados.
+
+La sección **Análisis de similitud** (`/analisis-similitud`) sigue disponible como
+herramienta de prueba manual para `DDI`, `COMITE`, `EDITOR` y `ADMIN` con el ejemplo
+sintético incluido, hasta cinco PDFs propios de referencia o el modo `corpus`. El
+análisis es de apoyo editorial, no determina plagio ni modifica el estado editorial.
+No cargues información sensible de pacientes.
 
 ## Configuración de la base de datos del backend
 

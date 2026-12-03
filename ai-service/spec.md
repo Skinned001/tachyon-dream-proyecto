@@ -250,24 +250,22 @@ reales que contengan información sensible.
 
 ### Alcance implementado
 
-- `POST /api/ai/similarity/check` recibe una solicitud autenticada del frontend.
+- **Disparo automático en el flujo editorial:**
+  - Al enviarse un manuscrito (`POST /api/articulos`, v1) o una versión corregida (`POST /api/articulos/:id/versiones`, v2+), el backend dispara de forma asíncrona (en segundo plano, sin bloquear al autor) el análisis del PDF en modo `corpus` (corpus interno HIEF en `uploads/` excluyendo `excludeArticleId` + APIs científicas gratuitas `OpenAlex`, `Crossref` y `Europe PMC`).
+  - El informe resultante se almacena en `article_versions.ai_report` (visible solo para `DDI`, `COMITE`, `EDITOR` y `ADMIN`, oculto para el rol `STAFF`/autor) y notifica automáticamente a `DDI`, `COMITE` asignado y `EDITOR` (`ANALISIS_IA_COMPLETADO` / `ANALISIS_IA_FALLIDO`).
+  - Los decisores (`DDI`, `COMITE` asignado, `EDITOR` y `ADMIN`) también pueden ejecutar o reintentar el análisis desde cada expediente (`POST /api/articulos/:id/analizar-ia`).
+- **Prueba manual (`POST /api/ai/similarity/check` y `/analisis-similitud`):**
+  - Disponible exclusivamente para `DDI`, `COMITE`, `EDITOR` y `ADMIN` para realizar pruebas controladas con textos sintéticos (`demo`), PDFs propios (`uploaded`, hasta 5 referencias) o corpus institucional y científico (`corpus`).
 - El backend Express valida permisos y límites, y reenvía el contenido al
   servicio FastAPI interno mediante `POST /analyze/similarity`.
-- El modo `demo` compara con textos sintéticos incluidos en el servicio.
-- El modo `uploaded` compara el objetivo con hasta cinco PDFs de referencia
-  cargados por la persona usuaria.
-- El modo `corpus` compara contra el repositorio interno del HIEF (`PUBLICADO` y
-  biblioteca `PUBLICO`) y/o APIs científicas gratuitas (`OpenAlex`, `Crossref`,
-  `Europe PMC`) mediante frases clave sanitizadas (sin enviar el PDF completo),
-  y mantiene el punto de extensión `OpenWebProvider` (`OPEN_WEB_PROVIDER`) para
-  conectar búsqueda en web abierta en una etapa posterior.
 - El objetivo puede ser texto pegado o un PDF. Los PDFs deben ser legibles y
   contener texto extraíble; OCR no está incluido.
 - La comparación combina coincidencia literal (`>= 8` palabras consecutivas) con
-  similitud léxica híbrida (TF-IDF por palabras, bigramas y 4-gramas) y marca
+  similitud léxica híbrida (palabras, bigramas y 4-gramas) y marca
   si la fuente figura citada en la bibliografía del manuscrito.
-- La respuesta puede ser `completed` o `not_evaluable`; errores de solicitud,
-  formato, tamaño o servicio se expresan como errores HTTP.
+- La respuesta puede ser `completed`, `not_evaluable` o `error` (cuando falla la
+  conexión en el disparo automático); errores HTTP explícitos distinguen fallas
+  de solicitud, formato o tamaño.
 - El resultado solo informa coincidencias en las fuentes comparadas. Nunca
   afirma que un documento está libre de plagio ni modifica su estado editorial.
 

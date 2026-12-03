@@ -13,12 +13,15 @@ hief-journal/
 ├── .gitignore
 ├── README.md
 │
-├── ai-service/                          ← Microservicio Python (FastAPI) independiente (en diseño SDD)
+├── ai-service/                          ← Microservicio Python (FastAPI) de similitud asistida
 │   ├── app/
-│   │   ├── checklists/requirements.py
-│   │   ├── similarity/embeddings.py
-│   │   ├── plagiarism/checker.py
-│   │   └── main.py
+│   │   ├── similarity/
+│   │   │   ├── engine.py                ← Comparación literal y léxica por páginas
+│   │   │   ├── query_selector.py        ← Extracción de frases sanitizadas y bibliografía
+│   │   │   ├── scoring.py               ← Similitud léxica y verificación de citas
+│   │   │   └── providers/               ← Corpus interno (`uploads`), APIs científicas y web abierta
+│   │   └── main.py                      ← Endpoints `/health` y `/analyze/similarity`
+│   ├── tests/test_similarity_engine.py
 │   ├── Dockerfile
 │   ├── requirements.txt
 │   └── spec.md
@@ -160,13 +163,14 @@ AUTOR sube v1 ──► PENDIENTE (DDI)
 
 - **Versionado inmutable (`article_versions`):** cada corrección crea una nueva fila (`version_number = última + 1`) conservando el PDF anterior y el nombre original del archivo (`original_filename`), que se respeta en las descargas públicas y privadas; además, `?inline=1` permite abrir el PDF directamente en el navegador.
 - **Votación del Comité y anonimato:** el `DDI` asigna estrictamente **1 o 3 revisores** (`COMITE` activos). Al `AUTOR` (`STAFF`) los dictámenes se le devuelven únicamente con `reviewerLabel` (`"Revisor 1"`, `"Revisor 2"`, `"Revisor 3"`).
-- **Preparación para IA (`ai-service`):** `article_versions.ai_report` (`JSON`) ya está soportado en backend y renderizado condicionalmente en `MesaEntradaDDI` y `Revisiones` mediante `ArticleWorkflowMeta.tsx`.
+- **Integración automática con IA (`ai-service`):** al recibir un manuscrito (`v1`) o una corrección (`v2+`), el backend dispara en segundo plano el análisis de similitud (`corpus` interno + APIs científicas), guarda el informe en `article_versions.ai_report` (visible solo para `DDI`, `COMITE`, `EDITOR` y `ADMIN`) y notifica a `DDI`, `COMITE` asignado y `EDITOR`; además, `/analisis-similitud` queda disponible como herramienta manual para esos mismos roles.
 
 ### 2. Matriz de rutas y menú por perfil (Frontend)
 
 - **Públicas:** `/` (`PortalHome`), `/biblioteca` (`BibliotecaHome`), `/login`, `/registro`.
 - **Todos los autenticados:** `/dashboard`, `/biblioteca`, `/notificaciones`, `/perfil`.
 - **Autor (`is_author = true` o `ADMIN`):** `/articulos` y `/mis-articulos` (`MisArticulos`).
+- **`DDI`, `COMITE`, `EDITOR` o `ADMIN`:** `/analisis-similitud` (`AnalisisSimilitud`, prueba manual).
 - **`DDI` o `ADMIN`:** `/mesa-entrada` (`MesaEntradaDDI`).
 - **`COMITE` o `ADMIN`:** `/revisiones` (`Revisiones`).
 - **`EDITOR` o `ADMIN`:** `/editor` (`PanelEditor`), `/convocatorias` (`PanelConvocatorias`), `/recursos-biblioteca` (`RecursosBibliotecaAdmin`), `/gestion-portal` (`GestionPortal`), `/admin/metricas` (`AdminMetricas`).

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArchiveRestore,
@@ -14,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  analizarSimilitudArticulo,
   aprobarCorreccionEditorial,
   getArticulos,
   publicarArticulo,
@@ -22,23 +24,26 @@ import {
 } from '../api/articulos.api';
 import { Modal } from '../components/ui/Modal';
 import {
+  AiPreliminaryCard,
   ArticleStateBadge,
   VersionHistoryPanel,
 } from '../features/articulos/ArticleWorkflowMeta';
 import { formatDateTime } from '../utils/formatDate';
 
-type EditorTab = 'aprobados' | 'publicados' | 'correcciones';
+type EditorTab = 'aprobados' | 'publicados' | 'correcciones' | 'evaluacion';
 
 const inputClassName =
   'h-11 w-full rounded-xl border border-[#bfdcd0] bg-white px-3.5 text-sm text-[#173d3b] outline-none transition placeholder:text-[#78918a] focus:border-[#087d70] focus:ring-4 focus:ring-[#087d70]/10';
 
 export const PanelEditor = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [articulos, setArticulos] = useState<Articulo[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [activeTab, setActiveTab] = useState<EditorTab>('aprobados');
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [approvingId, setApprovingId] = useState<number | null>(null);
+  const [analyzingId, setAnalyzingId] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -105,6 +110,47 @@ export const PanelEditor = () => {
       ),
     [articulos],
   );
+
+  const enEvaluacion = useMemo(
+    () =>
+      articulos.filter(
+        (item) =>
+          item.status === 'PENDIENTE' ||
+          item.status === 'REVISION_MENOR' ||
+          (item.status === 'EN_REVISION' &&
+            (item.latestVersion?.version_number ?? 1) < 2),
+      ),
+    [articulos],
+  );
+
+  useEffect(() => {
+    const rawId = searchParams.get('articuloId');
+    if (!rawId || loading) return;
+
+    const targetId = Number(rawId);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('articuloId');
+    setSearchParams(nextParams, { replace: true });
+
+    if (!Number.isInteger(targetId) || targetId <= 0) return;
+
+    const match = articulos.find((item) => item.id === targetId);
+    if (!match) return;
+
+    if (match.status === 'APROBADO' || match.status === 'ACEPTADO') {
+      setActiveTab('aprobados');
+    } else if (match.status === 'PUBLICADO') {
+      setActiveTab('publicados');
+    } else if (
+      match.status === 'EN_REVISION' &&
+      (match.latestVersion?.version_number ?? 1) >= 2
+    ) {
+      setActiveTab('correcciones');
+    } else {
+      setActiveTab('evaluacion');
+    }
+    setExpandedId(match.id);
+  }, [articulos, loading, searchParams, setSearchParams]);
 
   const openPublishModal = (articulo: Articulo) => {
     setPublishingArticle(articulo);
@@ -219,6 +265,31 @@ export const PanelEditor = () => {
     }
   };
 
+  const handleReanalyze = async (articuloId: number) => {
+    try {
+      setAnalyzingId(articuloId);
+      setFeedback(null);
+      const updated = await analizarSimilitudArticulo(articuloId);
+      setArticulos((prev) =>
+        prev.map((item) => (item.id === articuloId ? updated : item)),
+      );
+      setFeedback({
+        type: 'success',
+        message: 'Análisis de similitud actualizado correctamente.',
+      });
+    } catch (err: unknown) {
+      setFeedback({
+        type: 'error',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'No se pudo completar el análisis de similitud.',
+      });
+    } finally {
+      setAnalyzingId(null);
+    }
+  };
+
   return (
     <div className="space-y-8">
       <section className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
@@ -275,6 +346,17 @@ export const PanelEditor = () => {
           }`}
         >
           Correcciones en verificación ({correccionesEnVerificacion.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('evaluacion')}
+          className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+            activeTab === 'evaluacion'
+              ? 'bg-[#087d70] text-white'
+              : 'bg-[#e7f4ee] text-[#385f56] hover:bg-[#d5eee4]'
+          }`}
+        >
+          En evaluación / IA ({enEvaluacion.length})
         </button>
       </div>
 
@@ -416,7 +498,12 @@ export const PanelEditor = () => {
                       </div>
                     </div>
                     {isExpanded && (
-                      <div className="border-t border-[#e3eee9] pt-4">
+                      <div className="space-y-4 border-t border-[#e3eee9] pt-4">
+                        <AiPreliminaryCard
+                          report={articulo.latestVersion?.ai_report}
+                          onReanalyze={() => void handleReanalyze(articulo.id)}
+                          reanalyzing={analyzingId === articulo.id}
+                        />
                         <VersionHistoryPanel
                           articleId={articulo.id}
                           versions={articulo.versions}
@@ -532,7 +619,12 @@ export const PanelEditor = () => {
                       </div>
                     </div>
                     {isExpanded && (
-                      <div className="border-t border-[#e3eee9] pt-4">
+                      <div className="space-y-4 border-t border-[#e3eee9] pt-4">
+                        <AiPreliminaryCard
+                          report={articulo.latestVersion?.ai_report}
+                          onReanalyze={() => void handleReanalyze(articulo.id)}
+                          reanalyzing={analyzingId === articulo.id}
+                        />
                         <VersionHistoryPanel
                           articleId={articulo.id}
                           versions={articulo.versions}
@@ -655,7 +747,12 @@ export const PanelEditor = () => {
                       </div>
                     </div>
                     {isExpanded && (
-                      <div className="border-t border-[#e3eee9] pt-4">
+                      <div className="space-y-4 border-t border-[#e3eee9] pt-4">
+                        <AiPreliminaryCard
+                          report={articulo.latestVersion?.ai_report}
+                          onReanalyze={() => void handleReanalyze(articulo.id)}
+                          reanalyzing={analyzingId === articulo.id}
+                        />
                         <VersionHistoryPanel
                           articleId={articulo.id}
                           versions={articulo.versions}
@@ -669,6 +766,109 @@ export const PanelEditor = () => {
             ) : (
               <div className="py-10 text-center text-xs text-[#526e68]">
                 No hay versiones corregidas pendientes de validación.
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {activeTab === 'evaluacion' && (
+        <section className="overflow-hidden rounded-2xl border border-[#d5e6df] bg-[#fcfefd]">
+          <div className="border-b border-[#dcebe5] px-5 py-5 md:px-6">
+            <h3 className="text-[15px] font-semibold text-[#173d3b]">
+              Manuscritos en evaluación DDI / Comité ({enEvaluacion.length})
+            </h3>
+            <p className="mt-0.5 text-xs text-[#58786f]">
+              Seguimiento preliminar e informe automático de similitud de los manuscritos actualmente en Mesa de Entrada o revisión por pares.
+            </p>
+          </div>
+          <div className="divide-y divide-[#e3eee9]">
+            {loading ? (
+              <div className="py-10 text-center text-sm text-[#52766d]">
+                Cargando...
+              </div>
+            ) : enEvaluacion.length > 0 ? (
+              enEvaluacion.map((articulo) => {
+                const isExpanded = expandedId === articulo.id;
+                return (
+                  <article key={articulo.id} className="space-y-3 px-5 py-5 md:px-6">
+                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <ArticleStateBadge state={articulo.status} />
+                          <span className="font-data rounded-md bg-[#edf5f1] px-2 py-0.5 text-[10px] font-semibold text-[#385f56]">
+                            v{articulo.latestVersion?.version_number ?? 1}
+                          </span>
+                          {articulo.specialtyName && (
+                            <span className="text-[11px] text-[#52766d]">
+                              {articulo.specialtyName}
+                            </span>
+                          )}
+                          {articulo.convocatoriaTitle && (
+                            <span className="text-[11px] text-[#78918a]">
+                              · {articulo.convocatoriaTitle}
+                            </span>
+                          )}
+                        </div>
+                        <h4 className="mt-2 text-[14px] font-semibold text-[#173d3b]">
+                          {articulo.title}
+                        </h4>
+                        <p className="mt-1 text-xs text-[#526e68]">
+                          Autor: {articulo.authorName ?? 'Sin especificar'}
+                          {articulo.coauthors.length > 0
+                            ? ` · Co-autores: ${articulo.coauthors.join(', ')}`
+                            : ''}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {articulo.fileUrl && (
+                          <a
+                            href={articulo.fileUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#b9d8ca] bg-white px-3 py-2 text-xs font-semibold text-[#087366] hover:bg-[#e7f4ee]"
+                          >
+                            <FileText size={14} /> Ver PDF
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedId(isExpanded ? null : articulo.id)
+                          }
+                          className="inline-flex items-center gap-1 rounded-xl border border-[#dcebe5] bg-white px-3 py-2 text-xs font-semibold text-[#385f56] hover:bg-[#f2f7f4]"
+                        >
+                          Historial{' '}
+                          {isExpanded ? (
+                            <ChevronUp size={14} />
+                          ) : (
+                            <ChevronDown size={14} />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <AiPreliminaryCard
+                      report={articulo.latestVersion?.ai_report}
+                      onReanalyze={() => void handleReanalyze(articulo.id)}
+                      reanalyzing={analyzingId === articulo.id}
+                    />
+
+                    {isExpanded && (
+                      <div className="border-t border-[#e3eee9] pt-4">
+                        <VersionHistoryPanel
+                          articleId={articulo.id}
+                          versions={articulo.versions}
+                          showReviewerNames
+                        />
+                      </div>
+                    )}
+                  </article>
+                );
+              })
+            ) : (
+              <div className="py-10 text-center text-xs text-[#526e68]">
+                No hay manuscritos en evaluación preliminar en este momento.
               </div>
             )}
           </div>

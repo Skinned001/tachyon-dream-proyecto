@@ -1,3 +1,4 @@
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { Op } from 'sequelize';
 import { uploadsDirectory } from '../../config/uploads.js';
@@ -7,6 +8,7 @@ import { RecursoBiblioteca } from '../biblioteca/RecursoBiblioteca.model.js';
 import type { SimilarityReport } from './ai.dto.js';
 import { similarityReportSchema } from './ai.dto.js';
 
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 20 * 1024 * 1024;
 const MAX_INTERNAL_ARTICLES = 150;
 const MAX_INTERNAL_RESOURCES = 100;
@@ -38,6 +40,15 @@ export interface SimilarityInput {
   excludeArticleId?: number;
 }
 
+export interface StoredPdfSimilarityInput {
+  filePath: string;
+  originalFileName: string;
+  excludeArticleId?: number;
+  includeInternalCorpus?: boolean;
+  includeScientificApis?: boolean;
+  includeOpenWeb?: boolean;
+}
+
 interface InternalCorpusIndexItem {
   id: number;
   sourceType: 'internal_article' | 'internal_library';
@@ -48,9 +59,9 @@ interface InternalCorpusIndexItem {
   year?: number;
 }
 
-const asBlob = (file: Express.Multer.File): Blob => {
-  const contents = new ArrayBuffer(file.buffer.byteLength);
-  new Uint8Array(contents).set(file.buffer);
+const bufferAsPdfBlob = (buffer: Buffer): Blob => {
+  const contents = new ArrayBuffer(buffer.byteLength);
+  new Uint8Array(contents).set(buffer);
   return new Blob([contents], { type: 'application/pdf' });
 };
 
@@ -173,44 +184,9 @@ export class AIService {
     return items;
   }
 
-  async analyzeSimilarity(input: SimilarityInput): Promise<SimilarityReport> {
-    const totalBytes =
-      (input.targetFile?.size ?? 0) +
-      input.referenceFiles.reduce((sum, file) => sum + file.size, 0);
-    if (totalBytes > MAX_TOTAL_BYTES) {
-      throw new AIServiceError(413, 'El tamaño total de los PDFs no puede superar 20 MB.');
-    }
-
-    const formData = new FormData();
-    formData.append('source_mode', input.sourceMode);
-    if (input.targetText !== undefined) {
-      formData.append('target_text', input.targetText);
-    }
-    if (input.targetFile) {
-      formData.append(
-        'target_file',
-        asBlob(input.targetFile),
-        input.targetFile.originalname,
-      );
-    }
-    for (const reference of input.referenceFiles) {
-      formData.append(
-        'reference_files',
-        asBlob(reference),
-        reference.originalname,
-      );
-    }
-
-    if (input.sourceMode === 'corpus') {
-      formData.append('include_internal_corpus', String(input.includeInternalCorpus));
-      formData.append('include_scientific_apis', String(input.includeScientificApis));
-      formData.append('include_open_web', String(input.includeOpenWeb));
-      if (input.includeInternalCorpus) {
-        const corpusItems = await this.collectInternalCorpus(input.excludeArticleId);
-        formData.append('internal_corpus', JSON.stringify(corpusItems));
-      }
-    }
-
+  private async executeSimilarityRequest(
+    formData: FormData,
+  ): Promise<SimilarityReport> {
     let response: Response;
     try {
       response = await fetch(`${AI_SERVICE_URL}/analyze/similarity`, {
@@ -258,5 +234,81 @@ export class AIService {
     }
 
     return report.data;
+  }
+
+  async analyzeSimilarity(input: SimilarityInput): Promise<SimilarityReport> {
+    const totalBytes =
+      (input.targetFile?.size ?? 0) +
+      input.referenceFiles.reduce((sum, file) => sum + file.size, 0);
+    if (totalBytes > MAX_TOTAL_BYTES) {
+      throw new AIServiceError(413, 'El tamaño total de los PDFs no puede superar 20 MB.');
+    }
+
+    const formData = new FormData();
+    formData.append('source_mode', input.sourceMode);
+    if (input.targetText !== undefined) {
+      formData.append('target_text', input.targetText);
+    }
+    if (input.targetFile) {
+      formData.append(
+        'target_file',
+        bufferAsPdfBlob(input.targetFile.buffer),
+        input.targetFile.originalname,
+      );
+    }
+    for (const reference of input.referenceFiles) {
+      formData.append(
+        'reference_files',
+        bufferAsPdfBlob(reference.buffer),
+        reference.originalname,
+      );
+    }
+
+    if (input.sourceMode === 'corpus') {
+      formData.append('include_internal_corpus', String(input.includeInternalCorpus));
+      formData.append('include_scientific_apis', String(input.includeScientificApis));
+      formData.append('include_open_web', String(input.includeOpenWeb));
+      if (input.includeInternalCorpus) {
+        const corpusItems = await this.collectInternalCorpus(input.excludeArticleId);
+        formData.append('internal_corpus', JSON.stringify(corpusItems));
+      }
+    }
+
+    return this.executeSimilarityRequest(formData);
+  }
+
+  async analyzeStoredPdf(
+    input: StoredPdfSimilarityInput,
+  ): Promise<SimilarityReport> {
+    const includeInternalCorpus = input.includeInternalCorpus ?? true;
+    const includeScientificApis = input.includeScientificApis ?? true;
+    const includeOpenWeb = input.includeOpenWeb ?? false;
+
+    const fileStats = await stat(input.filePath);
+    if (fileStats.size > MAX_FILE_BYTES) {
+      throw new AIServiceError(
+        413,
+        'El PDF del manuscrito supera el límite de 10 MB para el análisis.',
+      );
+    }
+
+    const fileBuffer = await readFile(input.filePath);
+    const formData = new FormData();
+    formData.append('source_mode', 'corpus');
+    formData.append(
+      'target_file',
+      bufferAsPdfBlob(fileBuffer),
+      input.originalFileName,
+    );
+    formData.append('include_internal_corpus', String(includeInternalCorpus));
+    formData.append('include_scientific_apis', String(includeScientificApis));
+    formData.append('include_open_web', String(includeOpenWeb));
+
+    if (includeInternalCorpus) {
+      const corpusItems = await this.collectInternalCorpus(input.excludeArticleId);
+      formData.append('internal_corpus', JSON.stringify(corpusItems));
+    }
+
+    return this.executeSimilarityRequest(formData);
   }
 }

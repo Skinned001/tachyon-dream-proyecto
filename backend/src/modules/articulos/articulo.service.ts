@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import bcrypt from 'bcryptjs';
@@ -9,6 +10,8 @@ import {
   notificarUsuariosPorIds,
   notificarUsuariosPorRol,
 } from '../../services/notificaciones.service.js';
+import type { SimilarityReport } from '../ai/ai.dto.js';
+import { AIService, AIServiceError } from '../ai/ai.service.js';
 import { Articulo, type ArticleState } from './Articulo.model.js';
 import { ArticuloVersion } from './ArticuloVersion.model.js';
 import { AsignacionComite } from '../editorial/AsignacionComite.model.js';
@@ -18,6 +21,7 @@ import { Usuario } from '../usuarios/Usuario.model.js';
 import { Convocatoria } from '../editorial/Convocatoria.model.js';
 import { Revision } from '../editorial/Revision.model.js';
 import type {
+  AIReportDTO,
   ArticleAssignmentDTO,
   ArticleDTO,
   ArticleReviewDTO,
@@ -32,6 +36,8 @@ import type {
 } from './articulo.dto.js';
 
 const INITIAL_ARTICLE_STATE: ArticleState = 'PENDIENTE';
+const aiService = new AIService();
+const inFlightVersionAnalyses = new Map<number, Promise<AIReportDTO>>();
 
 export class ArticuloError extends Error {
   constructor(
@@ -105,21 +111,142 @@ const parseStringArray = (value: unknown): string[] => {
   return [];
 };
 
-const parseAiReport = (value: unknown): ArticleDTO['versions'] extends (infer V)[] | undefined ? V extends { ai_report: infer R } ? R : null : null => {
+const isStoredAiReport = (value: unknown): value is AIReportDTO => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.analysisId === 'string' &&
+    (record.status === 'completed' ||
+      record.status === 'not_evaluable' ||
+      record.status === 'error') &&
+    Array.isArray(record.findings) &&
+    typeof record.message === 'string'
+  );
+};
+
+const parseAiReport = (value: unknown): AIReportDTO | null => {
   if (value === null || value === undefined) return null;
   if (typeof value === 'string') {
     try {
       const parsed: unknown = JSON.parse(value);
-      return typeof parsed === 'object' && parsed !== null
-        ? (parsed as NonNullable<ArticleDTO['versions']>[number]['ai_report'])
-        : null;
+      return isStoredAiReport(parsed) ? parsed : null;
     } catch {
       return null;
     }
   }
-  return typeof value === 'object'
-    ? (value as NonNullable<ArticleDTO['versions']>[number]['ai_report'])
-    : null;
+  return isStoredAiReport(value) ? value : null;
+};
+
+const toStoredAiReport = (report: SimilarityReport): AIReportDTO => ({
+  ...report,
+  analyzedAt: new Date().toISOString(),
+});
+
+const toErrorAiReport = (message: string): AIReportDTO => ({
+  analysisId: randomUUID(),
+  status: 'error',
+  sourceMode: 'corpus',
+  analyzerVersion: '0.2.0',
+  analyzedAt: new Date().toISOString(),
+  findings: [],
+  warnings: [],
+  queriedProviders: [],
+  queriesUsed: [],
+  sourcesEvaluated: 0,
+  openWebStatus: 'disabled',
+  message,
+  disclaimer:
+    'El análisis automático no pudo completarse en este intento. Podés reintentarlo manualmente desde el expediente.',
+});
+
+const buildAiNotificationSummary = (
+  articleTitle: string,
+  versionNumber: number,
+  report: AIReportDTO,
+): { tipo: string; title: string; message: string } => {
+  if (report.status === 'error') {
+    return {
+      tipo: 'ANALISIS_IA_FALLIDO',
+      title: `Análisis de similitud no completado (v${versionNumber})`,
+      message: `El análisis automático de "${articleTitle}" (v${versionNumber}) no pudo completarse (${report.message}). Podés reintentarlo desde el expediente.`,
+    };
+  }
+
+  if (report.status === 'not_evaluable') {
+    return {
+      tipo: 'ANALISIS_IA_COMPLETADO',
+      title: `Análisis de similitud no evaluable (v${versionNumber})`,
+      message: `El PDF de "${articleTitle}" (v${versionNumber}) no permitió extraer texto suficiente para el análisis automático (posible documento escaneado).`,
+    };
+  }
+
+  if (report.findings.length === 0) {
+    return {
+      tipo: 'ANALISIS_IA_COMPLETADO',
+      title: `Análisis de similitud sin coincidencias (v${versionNumber})`,
+      message: `El análisis asistido de "${articleTitle}" (v${versionNumber}) finalizó sobre ${report.sourcesEvaluated} fuente(s) comparada(s) sin coincidencias relevantes.`,
+    };
+  }
+
+  const exactCount = report.findings.filter(
+    (item) => item.matchType === 'exact',
+  ).length;
+  const lexicalCount = report.findings.length - exactCount;
+
+  return {
+    tipo: 'ANALISIS_IA_COMPLETADO',
+    title: `Análisis de similitud: ${report.findings.length} coincidencia(s) (v${versionNumber})`,
+    message: `El análisis asistido de "${articleTitle}" (v${versionNumber}) detectó ${report.findings.length} coincidencia(s) potencial(es) en ${report.sourcesEvaluated} fuente(s) (${exactCount} literal(es), ${lexicalCount} léxica(s)). Revisá el informe como apoyo editorial.`,
+  };
+};
+
+const notificarDecisionMakersSobreAnalisis = async (
+  article: Articulo,
+  versionNumber: number,
+  report: AIReportDTO,
+): Promise<void> => {
+  const { tipo, title, message } = buildAiNotificationSummary(
+    article.title,
+    versionNumber,
+    report,
+  );
+
+  const editorialUsers = await Usuario.findAll({
+    attributes: ['id'],
+    where: { active: true },
+    include: [
+      {
+        model: Rol,
+        as: 'role',
+        attributes: [],
+        where: { name: { [Op.in]: ['DDI', 'EDITOR', 'ADMIN'] } },
+      },
+    ],
+  });
+
+  const assignedReviewerIds = (article.committeeAssignments ?? []).map(
+    (assignment) => assignment.reviewerId,
+  );
+  const recipientIds = Array.from(
+    new Set([
+      ...editorialUsers.map((usuario) => usuario.id),
+      ...assignedReviewerIds,
+    ]),
+  );
+
+  if (recipientIds.length === 0) {
+    return;
+  }
+
+  await notificarUsuariosPorIds(
+    recipientIds,
+    tipo,
+    title,
+    message,
+    article.id,
+  );
 };
 
 const toArticleDTO = (
@@ -130,6 +257,9 @@ const toArticleDTO = (
     viewer?.role === 'DDI' ||
     viewer?.role === 'EDITOR' ||
     viewer?.role === 'ADMIN';
+  const canSeeAiReport =
+    viewer !== undefined &&
+    ['DDI', 'COMITE', 'EDITOR', 'ADMIN'].includes(viewer.role);
 
   const sortedAssignments = [...(article.committeeAssignments ?? [])].sort(
     (a, b) => a.id - b.id,
@@ -231,7 +361,7 @@ const toArticleDTO = (
       version_number: version.version_number,
       body_text: version.body_text,
       pdf_path: version.pdf_path,
-      ai_report: parseAiReport(version.ai_report),
+      ai_report: canSeeAiReport ? parseAiReport(version.ai_report) : null,
       reviews,
       createdAt: version.createdAt.toISOString(),
     };
@@ -649,6 +779,11 @@ export class ArticuloService {
         }),
       ]);
 
+      const createdVersion = article.versions?.[0];
+      if (createdVersion) {
+        this.programarAnalisisAutomatico(article.id, createdVersion.id);
+      }
+
       return toArticleDTO(article, {
         id: authorId,
         role: 'STAFF',
@@ -770,6 +905,13 @@ export class ArticuloService {
         }),
       ]);
 
+      const createdVersion = [...(article.versions ?? [])].sort(
+        (a, b) => b.version_number - a.version_number,
+      )[0];
+      if (createdVersion) {
+        this.programarAnalisisAutomatico(article.id, createdVersion.id);
+      }
+
       return toArticleDTO(article, user);
     } catch (error: unknown) {
       cleanupUploadedFile(file.path);
@@ -888,6 +1030,15 @@ export class ArticuloService {
       return findArticleOrThrow(existing.id, transaction);
     });
 
+    const latestVersion = [...(article.versions ?? [])].sort(
+      (a, b) => b.version_number - a.version_number,
+    )[0];
+    const existingReport = parseAiReport(latestVersion?.ai_report);
+    const aiSummaryHint =
+      existingReport && existingReport.status !== 'error'
+        ? ` El análisis asistido de similitud (${existingReport.findings.length} coincidencia(s) potencial(es)) ya se encuentra disponible.`
+        : '';
+
     await Promise.all([
       notificarUsuariosPorIds(
         [article.responsibleId],
@@ -900,7 +1051,7 @@ export class ArticuloService {
         uniqueReviewerIds,
         'MANUSCRITO_ASIGNADO',
         'Nuevo manuscrito asignado para revisión',
-        `El DDI te asignó el manuscrito "${article.title}" para emitir dictamen.`,
+        `El DDI te asignó el manuscrito "${article.title}" para emitir dictamen.${aiSummaryHint}`,
         article.id,
       ),
       registrarAuditoria({
@@ -913,6 +1064,10 @@ export class ArticuloService {
         details: { reviewerIds: uniqueReviewerIds },
       }),
     ]);
+
+    if (latestVersion?.pdf_path && (!existingReport || existingReport.status === 'error')) {
+      this.programarAnalisisAutomatico(article.id, latestVersion.id);
+    }
 
     return toArticleDTO(article, user);
   }
@@ -1279,6 +1434,183 @@ export class ArticuloService {
     ]);
 
     return toArticleDTO(article, user);
+  }
+
+  private programarAnalisisAutomatico(articleId: number, versionId: number): void {
+    void this.ejecutarAnalisisVersion(articleId, versionId, {
+      notifyDecisionMakers: true,
+    }).catch((error: unknown) => {
+      console.error(
+        `Error al ejecutar análisis automático para artículo ${articleId} versión ${versionId}:`,
+        error,
+      );
+    });
+  }
+
+  private async ejecutarAnalisisVersion(
+    articleId: number,
+    versionId: number,
+    options: {
+      notifyDecisionMakers: boolean;
+      triggeredByUser?: AuthenticatedArticleUser;
+    },
+  ): Promise<AIReportDTO> {
+    const existingTask = inFlightVersionAnalyses.get(versionId);
+    if (existingTask) {
+      return existingTask;
+    }
+
+    const task = (async (): Promise<AIReportDTO> => {
+      const article = await findArticleOrThrow(articleId);
+      const version = (article.versions ?? []).find((item) => item.id === versionId);
+      if (!version || !version.pdf_path) {
+        throw new ArticuloError(
+          404,
+          'La versión del manuscrito no tiene un archivo PDF disponible para analizar.',
+        );
+      }
+
+      const pdfAbsolutePath = getArticlePdfPath(version.pdf_path);
+      if (!fs.existsSync(pdfAbsolutePath)) {
+        throw new ArticuloError(
+          404,
+          'El archivo PDF de esta versión ya no está disponible en el servidor.',
+        );
+      }
+
+      const originalFileName = resolveDownloadFileName(
+        version.original_filename,
+        version.pdf_path,
+        `manuscrito-${article.id}-v${version.version_number}.pdf`,
+      );
+
+      let report: AIReportDTO;
+      try {
+        const similarityReport = await aiService.analyzeStoredPdf({
+          filePath: pdfAbsolutePath,
+          originalFileName,
+          excludeArticleId: article.id,
+          includeInternalCorpus: true,
+          includeScientificApis: true,
+          includeOpenWeb: false,
+        });
+        report = toStoredAiReport(similarityReport);
+      } catch (error: unknown) {
+        const errorMessage =
+          error instanceof AIServiceError || error instanceof Error
+            ? error.message
+            : 'El servicio de análisis no está disponible.';
+        report = toErrorAiReport(errorMessage);
+      }
+
+      await ArticuloVersion.update(
+        { ai_report: report },
+        { where: { id: version.id } },
+      );
+
+      await registrarAuditoria({
+        userId: options.triggeredByUser?.id ?? null,
+        ...(options.triggeredByUser
+          ? { actorRole: options.triggeredByUser.role }
+          : {
+              actorName: 'Sistema (IA automática)',
+              actorRole: 'SISTEMA',
+            }),
+        action:
+          report.status === 'error'
+            ? 'ANALISIS_IA_FALLIDO'
+            : 'ANALISIS_IA_COMPLETADO',
+        entityType: 'ARTICULO',
+        entityId: article.id,
+        summary:
+          report.status === 'error'
+            ? `Falló el análisis de similitud de "${article.title}" (v${version.version_number}).`
+            : `Completó análisis de similitud de "${article.title}" (v${version.version_number}): ${report.findings.length} coincidencia(s) en ${report.sourcesEvaluated} fuente(s).`,
+        details: {
+          versionNumber: version.version_number,
+          status: report.status,
+          findingsCount: report.findings.length,
+          sourcesEvaluated: report.sourcesEvaluated,
+          queriedProviders: report.queriedProviders,
+          automatic: !options.triggeredByUser,
+        },
+      });
+
+      if (options.notifyDecisionMakers) {
+        try {
+          const refreshedArticle = await findArticleOrThrow(article.id);
+          await notificarDecisionMakersSobreAnalisis(
+            refreshedArticle,
+            version.version_number,
+            report,
+          );
+        } catch (notifyError: unknown) {
+          console.error(
+            `No se pudieron enviar las notificaciones del análisis IA para artículo ${article.id}:`,
+            notifyError,
+          );
+        }
+      }
+
+      return report;
+    })();
+
+    inFlightVersionAnalyses.set(versionId, task);
+    try {
+      return await task;
+    } finally {
+      inFlightVersionAnalyses.delete(versionId);
+    }
+  }
+
+  async ejecutarAnalisisManual(
+    articleId: number,
+    user: AuthenticatedArticleUser,
+  ): Promise<ArticleDTO> {
+    const existing = await findArticleOrThrow(articleId);
+
+    if (user.role === 'COMITE') {
+      const isAssigned = (existing.committeeAssignments ?? []).some(
+        (assignment) => assignment.reviewerId === user.id,
+      );
+      if (!isAssigned) {
+        throw new ArticuloError(
+          403,
+          'No está asignado como revisor de este manuscrito',
+        );
+      }
+    } else if (!['DDI', 'EDITOR', 'ADMIN'].includes(user.role)) {
+      throw new ArticuloError(
+        403,
+        'No tiene permisos para ejecutar el análisis de similitud sobre este manuscrito',
+      );
+    }
+
+    const latestVersion = [...(existing.versions ?? [])].sort(
+      (a, b) => b.version_number - a.version_number,
+    )[0];
+    if (!latestVersion || !latestVersion.pdf_path) {
+      throw new ArticuloError(
+        404,
+        'No hay una versión PDF disponible para analizar en este manuscrito',
+      );
+    }
+
+    const report = await this.ejecutarAnalisisVersion(
+      existing.id,
+      latestVersion.id,
+      {
+        notifyDecisionMakers: false,
+        triggeredByUser: user,
+      },
+    );
+
+    if (report.status === 'error') {
+      throw new AIServiceError(502, report.message);
+    }
+
+    const refreshed = await findArticleOrThrow(existing.id);
+    return toArticleDTO(refreshed, user);
   }
 
   async listarArticulos(

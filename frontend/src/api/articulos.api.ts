@@ -1,4 +1,9 @@
 import axiosClient from './axiosClient';
+import type {
+  OpenWebStatus,
+  SimilarityFinding,
+  SimilaritySourceMode,
+} from './ai.api';
 import type { ApiResponse } from '../types/api.types';
 
 export type ArticleState =
@@ -18,12 +23,22 @@ export type ReviewVerdict =
   | 'APROBAR_CON_CORRECCIONES'
   | 'RECHAZAR';
 
+export type AIReportStatus = 'completed' | 'not_evaluable' | 'error';
+
 export interface AIReport {
-  plagiarismPercentage: number;
-  similarityScore: number;
-  checklistPassed: boolean;
-  observations: string[];
+  analysisId: string;
+  status: AIReportStatus;
+  sourceMode: SimilaritySourceMode;
+  analyzerVersion: string;
   analyzedAt: string;
+  findings: SimilarityFinding[];
+  warnings: string[];
+  queriedProviders: string[];
+  queriesUsed: string[];
+  sourcesEvaluated: number;
+  openWebStatus: OpenWebStatus;
+  message: string;
+  disclaimer: string;
 }
 
 export interface ArticleReview {
@@ -375,6 +390,20 @@ export const retirarArticulo = async (
   );
   if (!data.success || !data.data) {
     throw new Error(data.error || 'No se pudo retirar la publicación.');
+  }
+  return toArticulo(data.data);
+};
+
+export const analizarSimilitudArticulo = async (
+  articleId: number,
+): Promise<Articulo> => {
+  const { data } = await axiosClient.post<ApiResponse<ArticleRecord>>(
+    `/articulos/${articleId}/analizar-ia`,
+  );
+  if (!data.success || !data.data) {
+    throw new Error(
+      data.error || 'No se pudo ejecutar el análisis de similitud.',
+    );
   }
   return toArticulo(data.data);
 };

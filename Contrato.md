@@ -235,6 +235,12 @@ export interface CreateArticleDraftRequest {
 // Roles: EDITOR, ADMIN. Solo sobre artículos en EN_REVISION con versión >= 2 (ronda de corrección).
 // Pasa directamente a APROBADO y notifica al autor y a los EDITOR.
 //
+// POST /api/articulos/:id/analizar-ia
+// Roles: DDI, COMITE (asignado al artículo), EDITOR, ADMIN.
+// Ejecuta o reintenta manualmente el análisis automático de similitud sobre el PDF de la
+// última versión (excluyendo el propio artículo del corpus), guarda `ai_report` en
+// `article_versions` y devuelve el `ArticleDTO` actualizado.
+//
 // PATCH /api/articulos/:id/publicar
 // Roles: EDITOR, ADMIN. Solo sobre artículos en estado APROBADO o ACEPTADO con PDF disponible.
 // Body opcional: { publishedAt?, editionNumber?, doi?, keywords? }.
@@ -546,7 +552,7 @@ export interface PublishedArticleDTO {
 // ----------------------------------------------------------------------------
 // 10. MÓDULO IA (/api/ai)
 // ----------------------------------------------------------------------------
-export type SimilarityAnalysisStatus = 'completed' | 'not_evaluable';
+export type SimilarityAnalysisStatus = 'completed' | 'not_evaluable' | 'error';
 export type SimilaritySourceMode = 'demo' | 'uploaded' | 'corpus';
 export type SimilarityMatchType = 'exact' | 'lexical';
 
@@ -571,6 +577,7 @@ export interface AIReportDTO {
   status: SimilarityAnalysisStatus;
   sourceMode: SimilaritySourceMode;
   analyzerVersion: string;
+  analyzedAt?: string;
   findings: SimilarityFindingDTO[];
   warnings: string[];
   queriedProviders: string[];
@@ -581,13 +588,17 @@ export interface AIReportDTO {
   disclaimer: string;
 }
 
-// POST /ai/similarity/check — requiere autenticación y permiso de autor
-// (is_author = true) o rol DDI, COMITE o ADMIN; multipart con sourceMode
-// ("demo" | "uploaded" | "corpus"), targetText o targetFile opcional,
-// referenceFiles[] cuando sourceMode = "uploaded", y flags opcionales
+// POST /ai/similarity/check — requiere autenticación y rol DDI, COMITE, EDITOR o ADMIN;
+// multipart con sourceMode ("demo" | "uploaded" | "corpus"), targetText o targetFile
+// opcional, referenceFiles[] cuando sourceMode = "uploaded", y flags opcionales
 // includeInternalCorpus, includeScientificApis, includeOpenWeb y excludeArticleId
 // cuando sourceMode = "corpus".
-// El informe se devuelve en la respuesta y no se persiste en el prototipo.
+// En el flujo editorial (`POST /api/articulos` y `POST /api/articulos/:id/versiones`),
+// el análisis en modo `corpus` (corpus interno HIEF + APIs científicas) se dispara
+// automáticamente en segundo plano sobre el PDF de la versión, persiste el informe en
+// `article_versions.ai_report` (visible solo para DDI, COMITE, EDITOR y ADMIN) y
+// notifica el resultado a DDI, COMITE asignado y EDITOR (`ANALISIS_IA_COMPLETADO` /
+// `ANALISIS_IA_FALLIDO`).
 
 // ----------------------------------------------------------------------------
 // 11. MÓDULO NOTIFICACIONES (/api/notificaciones)

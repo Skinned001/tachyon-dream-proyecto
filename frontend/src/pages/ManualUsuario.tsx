@@ -71,7 +71,6 @@ const roleGuides: RoleGuide[] = [
     shortcuts: [
       { label: 'Ir a Mis Artículos', to: '/articulos' },
       { label: 'Abrir Biblioteca', to: '/biblioteca' },
-      { label: 'Probar Similitud IA', to: '/analisis-similitud' },
     ],
   },
   {
@@ -163,6 +162,7 @@ const roleGuides: RoleGuide[] = [
     ],
     shortcuts: [
       { label: 'Ir al Panel del Editor', to: '/editor' },
+      { label: 'Análisis de Similitud', to: '/analisis-similitud' },
       { label: 'Gestionar Convocatorias', to: '/convocatorias' },
       { label: 'Portal y Revista', to: '/gestion-portal' },
       { label: 'Ver Estadísticas', to: '/admin/metricas' },

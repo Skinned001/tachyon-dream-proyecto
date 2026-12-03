@@ -37,14 +37,33 @@ def normalize_text(text: str) -> str:
     return unicodedata.normalize('NFKC', text)
 
 
+def fold_accents(text: str) -> str:
+    """Normalizes text and removes combining diacritical marks for tolerant matching."""
+    decomposed = unicodedata.normalize('NFD', normalize_text(text))
+    stripped = ''.join(ch for ch in decomposed if unicodedata.category(ch) != 'Mn')
+    return unicodedata.normalize('NFKC', stripped)
+
+
 def tokenize(text: str) -> list[str]:
     return _WORD_RE.findall(normalize_text(text).casefold())
+
+
+def tokenize_folded(text: str) -> list[str]:
+    return _WORD_RE.findall(fold_accents(text).casefold())
 
 
 def content_tokens(text: str) -> list[str]:
     return [
         token
         for token in tokenize(text)
+        if len(token) >= 3 and token not in STOPWORDS and not token.isdigit()
+    ]
+
+
+def content_tokens_folded(text: str) -> list[str]:
+    return [
+        token
+        for token in tokenize_folded(text)
         if len(token) >= 3 and token not in STOPWORDS and not token.isdigit()
     ]
 
