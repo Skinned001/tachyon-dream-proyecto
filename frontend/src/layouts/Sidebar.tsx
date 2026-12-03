@@ -22,8 +22,8 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import type { UserRole } from '../types/user.types';
 
@@ -145,6 +145,32 @@ const sections: SidebarSection[] = [
   },
 ];
 
+const isRouteInSection = (pathname: string, section: SidebarSection): boolean =>
+  section.links.some(({ to }) => {
+    if (to === '/articulos' && pathname.startsWith('/mis-articulos')) {
+      return true;
+    }
+    return pathname === to || pathname.startsWith(`${to}/`);
+  });
+
+const getSidebarStorageKey = (userId?: number): string | null =>
+  typeof userId === 'number' && Number.isInteger(userId) && userId > 0
+    ? `hief:sidebar-sections:${userId}`
+    : null;
+
+const readSavedSections = (storageKey: string | null): string[] | null => {
+  if (!storageKey || typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
+    return parsed.filter((item): item is string => typeof item === 'string');
+  } catch {
+    return null;
+  }
+};
+
 export function Sidebar({
   onSignOut,
   collapsed,
@@ -152,6 +178,10 @@ export function Sidebar({
 }: SidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user } = useAuth();
+  const { pathname } = useLocation();
+  const storageKey = getSidebarStorageKey(user?.id);
+  const [openSections, setOpenSections] = useState<string[]>(['General']);
+  const [hydratedKey, setHydratedKey] = useState<string | null>(null);
 
   const canSeeLink = ({ allowedRoles, requireAuthor }: SidebarLink): boolean => {
     if (!allowedRoles && !requireAuthor) return true;
@@ -161,12 +191,62 @@ export function Sidebar({
     return false;
   };
 
-  const visibleSections = sections
-    .map((section) => ({
-      ...section,
-      links: section.links.filter(canSeeLink),
-    }))
-    .filter((section) => section.links.length > 0);
+  const visibleSections = useMemo(
+    () =>
+      sections
+        .map((section) => ({
+          ...section,
+          links: section.links.filter(canSeeLink),
+        }))
+        .filter((section) => section.links.length > 0),
+    [user],
+  );
+
+  const activeSectionTitle = useMemo(
+    () =>
+      visibleSections.find((section) => isRouteInSection(pathname, section))
+        ?.title ?? null,
+    [pathname, visibleSections],
+  );
+
+  useEffect(() => {
+    const saved = readSavedSections(storageKey);
+    const initial = saved ?? ['General'];
+    const withActive =
+      activeSectionTitle && !initial.includes(activeSectionTitle)
+        ? [...initial, activeSectionTitle]
+        : initial;
+    setOpenSections(withActive);
+    setHydratedKey(storageKey);
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (!activeSectionTitle) return;
+    setOpenSections((current) =>
+      current.includes(activeSectionTitle)
+        ? current
+        : [...current, activeSectionTitle],
+    );
+  }, [activeSectionTitle]);
+
+  useEffect(() => {
+    if (!storageKey || hydratedKey !== storageKey || typeof window === 'undefined') {
+      return;
+    }
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(openSections));
+    } catch {
+      // Ignorar errores de acceso a localStorage
+    }
+  }, [hydratedKey, openSections, storageKey]);
+
+  const toggleSection = (title: string) => {
+    setOpenSections((current) =>
+      current.includes(title)
+        ? current.filter((item) => item !== title)
+        : [...current, title],
+    );
+  };
 
   return (
     <>
@@ -217,42 +297,62 @@ export function Sidebar({
 
         <nav
           aria-label="Navegación principal"
-          className="scrollbar-subtle flex-1 space-y-5 overflow-y-auto px-3 py-5"
+          className="scrollbar-subtle flex-1 space-y-3 overflow-y-auto px-3 py-5"
         >
-          {visibleSections.map((section) => (
-            <div key={section.title}>
-              <p
-                className={`mb-2 px-3 text-xs font-semibold uppercase tracking-[.12em] text-[#8bc9b5] ${
-                  collapsed ? 'md:hidden' : ''
-                }`}
-              >
-                {section.title}
-              </p>
-              <div className="space-y-1">
-                {section.links.map(({ to, label, icon: Icon, end }) => (
-                  <NavLink
-                    end={end}
-                    key={to}
-                    title={collapsed ? label : undefined}
-                    onClick={() => setMobileOpen(false)}
-                    to={to}
-                    className={({ isActive }) =>
-                      `group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all ${
-                        collapsed ? 'md:justify-center md:px-0' : ''
-                      } ${
-                        isActive
-                          ? 'bg-[#087d70] text-white shadow-sm ring-1 ring-white/15'
-                          : 'text-[#d6f0e6] hover:bg-white/10 hover:text-white'
-                      }`
-                    }
-                  >
-                    <Icon size={19} strokeWidth={1.85} className="shrink-0" />
-                    <span className={collapsed ? 'md:hidden' : ''}>{label}</span>
-                  </NavLink>
-                ))}
+          {visibleSections.map((section) => {
+            const isSectionOpen = openSections.includes(section.title);
+            return (
+              <div key={section.title}>
+                <button
+                  type="button"
+                  onClick={() => toggleSection(section.title)}
+                  aria-expanded={isSectionOpen}
+                  className={`mb-1.5 flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-xs font-semibold uppercase tracking-[.12em] text-[#8bc9b5] transition hover:bg-white/10 hover:text-[#d6f0e6] ${
+                    collapsed ? 'md:hidden' : ''
+                  }`}
+                >
+                  <span>{section.title}</span>
+                  <ChevronRight
+                    size={14}
+                    className={`shrink-0 transition-transform duration-200 ${
+                      isSectionOpen ? 'rotate-90' : ''
+                    }`}
+                  />
+                </button>
+                <div
+                  className={`space-y-1 ${
+                    isSectionOpen
+                      ? 'block'
+                      : collapsed
+                        ? 'hidden md:block'
+                        : 'hidden'
+                  }`}
+                >
+                  {section.links.map(({ to, label, icon: Icon, end }) => (
+                    <NavLink
+                      end={end}
+                      key={to}
+                      title={collapsed ? label : undefined}
+                      onClick={() => setMobileOpen(false)}
+                      to={to}
+                      className={({ isActive }) =>
+                        `group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all ${
+                          collapsed ? 'md:justify-center md:px-0' : ''
+                        } ${
+                          isActive
+                            ? 'bg-[#087d70] text-white shadow-sm ring-1 ring-white/15'
+                            : 'text-[#d6f0e6] hover:bg-white/10 hover:text-white'
+                        }`
+                      }
+                    >
+                      <Icon size={19} strokeWidth={1.85} className="shrink-0" />
+                      <span className={collapsed ? 'md:hidden' : ''}>{label}</span>
+                    </NavLink>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </nav>
 
         <div className="shrink-0 space-y-1 border-t border-white/12 px-3 py-3.5">
