@@ -543,8 +543,8 @@ export const Perfil = () => {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <InputPassword
               label="Contraseña actual"
-              name="current"
-              autoComplete="current-password"
+              name="current_password_manual"
+              autoComplete="off"
               value={passwordData.current}
               onChange={(event) =>
                 setPasswordData((current) => ({

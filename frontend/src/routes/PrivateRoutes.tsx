@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { ForcePasswordChangeModal } from '../components/ForcePasswordChangeModal';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 
 export const PrivateRoutes = () => {
@@ -30,9 +31,12 @@ export const PrivateRoutes = () => {
   }
 
   return (
-    <DashboardLayout onSignOut={handleSignOut}>
-      <Outlet />
-    </DashboardLayout>
+    <>
+      <DashboardLayout onSignOut={handleSignOut}>
+        <Outlet />
+      </DashboardLayout>
+      <ForcePasswordChangeModal onSignOut={handleSignOut} />
+    </>
   );
 };
 
