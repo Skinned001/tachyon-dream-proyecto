@@ -550,7 +550,7 @@ export interface PublishedArticleDTO {
 // Con ?inline=1 responde Content-Disposition: inline para visualización directa en navegador.
 
 // ----------------------------------------------------------------------------
-// 10. MÓDULO IA (/api/ai)
+// 10. MÓDULO IA (ANÁLISIS AUTOMÁTICO DE SIMILITUD)
 // ----------------------------------------------------------------------------
 export type SimilarityAnalysisStatus = 'completed' | 'not_evaluable' | 'error';
 export type SimilaritySourceMode = 'demo' | 'uploaded' | 'corpus';
@@ -588,17 +588,15 @@ export interface AIReportDTO {
   disclaimer: string;
 }
 
-// POST /ai/similarity/check — requiere autenticación y rol DDI, COMITE, EDITOR o ADMIN;
-// multipart con sourceMode ("demo" | "uploaded" | "corpus"), targetText o targetFile
-// opcional, referenceFiles[] cuando sourceMode = "uploaded", y flags opcionales
-// includeInternalCorpus, includeScientificApis, includeOpenWeb y excludeArticleId
-// cuando sourceMode = "corpus".
+// No existe endpoint público ni herramienta manual aislada (`/api/ai/similarity/check` retirado).
 // En el flujo editorial (`POST /api/articulos` y `POST /api/articulos/:id/versiones`),
 // el análisis en modo `corpus` (corpus interno HIEF + APIs científicas) se dispara
 // automáticamente en segundo plano sobre el PDF de la versión, persiste el informe en
 // `article_versions.ai_report` (visible solo para DDI, COMITE, EDITOR y ADMIN) y
 // notifica el resultado a DDI, COMITE asignado y EDITOR (`ANALISIS_IA_COMPLETADO` /
-// `ANALISIS_IA_FALLIDO`).
+// `ANALISIS_IA_FALLIDO`). Los mismos roles habilitados (DDI, COMITE asignado, EDITOR
+// y ADMIN) pueden re-ejecutar el análisis sobre la última versión desde el expediente
+// mediante `POST /api/articulos/:id/analizar-ia`.
 
 // ----------------------------------------------------------------------------
 // 11. MÓDULO NOTIFICACIONES (/api/notificaciones)

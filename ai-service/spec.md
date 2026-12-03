@@ -253,11 +253,9 @@ reales que contengan información sensible.
 - **Disparo automático en el flujo editorial:**
   - Al enviarse un manuscrito (`POST /api/articulos`, v1) o una versión corregida (`POST /api/articulos/:id/versiones`, v2+), el backend dispara de forma asíncrona (en segundo plano, sin bloquear al autor) el análisis del PDF en modo `corpus` (corpus interno HIEF en `uploads/` excluyendo `excludeArticleId` + APIs científicas gratuitas `OpenAlex`, `Crossref` y `Europe PMC`).
   - El informe resultante se almacena en `article_versions.ai_report` (visible solo para `DDI`, `COMITE`, `EDITOR` y `ADMIN`, oculto para el rol `STAFF`/autor) y notifica automáticamente a `DDI`, `COMITE` asignado y `EDITOR` (`ANALISIS_IA_COMPLETADO` / `ANALISIS_IA_FALLIDO`).
-  - Los decisores (`DDI`, `COMITE` asignado, `EDITOR` y `ADMIN`) también pueden ejecutar o reintentar el análisis desde cada expediente (`POST /api/articulos/:id/analizar-ia`).
-- **Prueba manual (`POST /api/ai/similarity/check` y `/analisis-similitud`):**
-  - Disponible exclusivamente para `DDI`, `COMITE`, `EDITOR` y `ADMIN` para realizar pruebas controladas con textos sintéticos (`demo`), PDFs propios (`uploaded`, hasta 5 referencias) o corpus institucional y científico (`corpus`).
-- El backend Express valida permisos y límites, y reenvía el contenido al
-  servicio FastAPI interno mediante `POST /analyze/similarity`.
+  - Los decisores (`DDI`, `COMITE` asignado, `EDITOR` y `ADMIN`) también pueden ejecutar o reintentar el análisis automático sobre la última versión desde cada expediente (`POST /api/articulos/:id/analizar-ia`).
+- El backend Express valida permisos y reenvía el PDF almacenado del manuscrito al
+  servicio FastAPI interno mediante `POST /analyze/similarity` en modo `corpus`.
 - El objetivo puede ser texto pegado o un PDF. Los PDFs deben ser legibles y
   contener texto extraíble; OCR no está incluido.
 - La comparación combina coincidencia literal (`>= 8` palabras consecutivas) con

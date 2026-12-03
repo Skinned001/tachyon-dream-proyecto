@@ -9,7 +9,6 @@ import type { SimilarityReport } from './ai.dto.js';
 import { similarityReportSchema } from './ai.dto.js';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
-const MAX_TOTAL_BYTES = 20 * 1024 * 1024;
 const MAX_INTERNAL_ARTICLES = 150;
 const MAX_INTERNAL_RESOURCES = 100;
 const AI_SERVICE_URL = (process.env.AI_SERVICE_URL ?? 'http://localhost:8000').replace(
@@ -27,17 +26,6 @@ export class AIServiceError extends Error {
     super(message);
     this.name = 'AIServiceError';
   }
-}
-
-export interface SimilarityInput {
-  sourceMode: 'demo' | 'uploaded' | 'corpus';
-  targetText?: string;
-  targetFile?: Express.Multer.File;
-  referenceFiles: Express.Multer.File[];
-  includeInternalCorpus: boolean;
-  includeScientificApis: boolean;
-  includeOpenWeb: boolean;
-  excludeArticleId?: number;
 }
 
 export interface StoredPdfSimilarityInput {
@@ -234,47 +222,6 @@ export class AIService {
     }
 
     return report.data;
-  }
-
-  async analyzeSimilarity(input: SimilarityInput): Promise<SimilarityReport> {
-    const totalBytes =
-      (input.targetFile?.size ?? 0) +
-      input.referenceFiles.reduce((sum, file) => sum + file.size, 0);
-    if (totalBytes > MAX_TOTAL_BYTES) {
-      throw new AIServiceError(413, 'El tamaño total de los PDFs no puede superar 20 MB.');
-    }
-
-    const formData = new FormData();
-    formData.append('source_mode', input.sourceMode);
-    if (input.targetText !== undefined) {
-      formData.append('target_text', input.targetText);
-    }
-    if (input.targetFile) {
-      formData.append(
-        'target_file',
-        bufferAsPdfBlob(input.targetFile.buffer),
-        input.targetFile.originalname,
-      );
-    }
-    for (const reference of input.referenceFiles) {
-      formData.append(
-        'reference_files',
-        bufferAsPdfBlob(reference.buffer),
-        reference.originalname,
-      );
-    }
-
-    if (input.sourceMode === 'corpus') {
-      formData.append('include_internal_corpus', String(input.includeInternalCorpus));
-      formData.append('include_scientific_apis', String(input.includeScientificApis));
-      formData.append('include_open_web', String(input.includeOpenWeb));
-      if (input.includeInternalCorpus) {
-        const corpusItems = await this.collectInternalCorpus(input.excludeArticleId);
-        formData.append('internal_corpus', JSON.stringify(corpusItems));
-      }
-    }
-
-    return this.executeSimilarityRequest(formData);
   }
 
   async analyzeStoredPdf(

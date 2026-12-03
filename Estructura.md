@@ -58,7 +58,7 @@ hief-journal/
 │   │   │   ├── dashboard/               ← GET /api/dashboard/summary adaptado por rol
 │   │   │   ├── auditoria/               ← GET /api/auditoria (solo ADMIN, tabla `audit_logs`)
 │   │   │   ├── metricas/                ← POST /api/metricas/track y GET /api/metricas/overview (`metric_events`)
-│   │   │   ├── ai/                      ← Stub preparado para futura integración con `ai-service`
+│   │   │   ├── ai/                      ← Cliente interno hacia `ai-service` (análisis automático de similitud)
 │   │   │   └── migracion/               ← Pendiente (carga masiva histórica)
 │   │   ├── services/
 │   │   │   ├── auditoria.service.ts     ← Helper central `registrarAuditoria(...)`
@@ -163,14 +163,13 @@ AUTOR sube v1 ──► PENDIENTE (DDI)
 
 - **Versionado inmutable (`article_versions`):** cada corrección crea una nueva fila (`version_number = última + 1`) conservando el PDF anterior y el nombre original del archivo (`original_filename`), que se respeta en las descargas públicas y privadas; además, `?inline=1` permite abrir el PDF directamente en el navegador.
 - **Votación del Comité y anonimato:** el `DDI` asigna estrictamente **1 o 3 revisores** (`COMITE` activos). Al `AUTOR` (`STAFF`) los dictámenes se le devuelven únicamente con `reviewerLabel` (`"Revisor 1"`, `"Revisor 2"`, `"Revisor 3"`).
-- **Integración automática con IA (`ai-service`):** al recibir un manuscrito (`v1`) o una corrección (`v2+`), el backend dispara en segundo plano el análisis de similitud (`corpus` interno + APIs científicas), guarda el informe en `article_versions.ai_report` (visible solo para `DDI`, `COMITE`, `EDITOR` y `ADMIN`) y notifica a `DDI`, `COMITE` asignado y `EDITOR`; además, `/analisis-similitud` queda disponible como herramienta manual para esos mismos roles.
+- **Integración automática con IA (`ai-service`):** al recibir un manuscrito (`v1`) o una corrección (`v2+`), el backend dispara en segundo plano el análisis de similitud (`corpus` interno + APIs científicas), guarda el informe en `article_versions.ai_report` (visible solo para `DDI`, `COMITE`, `EDITOR` y `ADMIN`, quienes también pueden re-ejecutarlo desde el expediente vía `POST /api/articulos/:id/analizar-ia`) y notifica a `DDI`, `COMITE` asignado y `EDITOR`.
 
 ### 2. Matriz de rutas y menú por perfil (Frontend)
 
 - **Públicas:** `/` (`PortalHome`), `/biblioteca` (`BibliotecaHome`), `/login`, `/registro`.
 - **Todos los autenticados:** `/dashboard`, `/biblioteca`, `/notificaciones`, `/perfil`.
 - **Autor (`is_author = true` o `ADMIN`):** `/articulos` y `/mis-articulos` (`MisArticulos`).
-- **`DDI`, `COMITE`, `EDITOR` o `ADMIN`:** `/analisis-similitud` (`AnalisisSimilitud`, prueba manual).
 - **`DDI` o `ADMIN`:** `/mesa-entrada` (`MesaEntradaDDI`).
 - **`COMITE` o `ADMIN`:** `/revisiones` (`Revisiones`).
 - **`EDITOR` o `ADMIN`:** `/editor` (`PanelEditor`), `/convocatorias` (`PanelConvocatorias`), `/recursos-biblioteca` (`RecursosBibliotecaAdmin`), `/gestion-portal` (`GestionPortal`), `/admin/metricas` (`AdminMetricas`).

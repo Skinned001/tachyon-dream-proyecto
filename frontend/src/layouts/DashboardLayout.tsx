@@ -60,7 +60,6 @@ export function DashboardLayout({
   const getTitle = () => {
     if (pathname.includes('recursos-biblioteca')) return 'Documentos de Biblioteca';
     if (pathname.includes('biblioteca')) return 'Biblioteca Virtual';
-    if (pathname.includes('analisis-similitud')) return 'Análisis de Similitud';
     if (pathname.includes('articulos')) return 'Mis Artículos';
     if (pathname.includes('mesa-entrada')) return 'Mesa de Entrada (DDI)';
     if (pathname.includes('revisiones')) return 'Panel de Revisión';

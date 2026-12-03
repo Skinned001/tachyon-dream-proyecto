@@ -91,7 +91,7 @@ const roleGuides: RoleGuide[] = [
       {
         title: 'Consultá la asistencia por IA',
         description:
-          'Al ingresar un manuscrito (o v2+), el sistema ejecuta un análisis automático de similitud contra el Corpus HIEF y bases científicas abiertas. Si fallara o quedara pendiente, podés presionar "Re-analizar" o abrir Similitud IA.',
+          'Al ingresar un manuscrito (o v2+), el sistema ejecuta un análisis automático de similitud contra el Corpus HIEF y bases científicas abiertas. Si fallara o quedara pendiente, podés presionar "Re-analizar" directamente desde el expediente.',
       },
       {
         title: 'Rechazo en escritorio (si no aplica)',
@@ -106,7 +106,6 @@ const roleGuides: RoleGuide[] = [
     ],
     shortcuts: [
       { label: 'Abrir Mesa de Entrada', to: '/mesa-entrada' },
-      { label: 'Similitud IA', to: '/analisis-similitud' },
     ],
   },
   {
@@ -125,7 +124,7 @@ const roleGuides: RoleGuide[] = [
       {
         title: 'Apoyate en el reporte de Similitud IA',
         description:
-          'Dentro de cada expediente encontrás la tarjeta de Análisis de similitud con coincidencias literales, similitud léxica (%), citas en bibliografía y enlace a fuentes. También podés hacer comparaciones libres en Similitud IA.',
+          'Dentro de cada expediente encontrás la tarjeta de Análisis de similitud con coincidencias literales, similitud léxica (%), citas en bibliografía y enlace a las fuentes detectadas.',
       },
       {
         title: 'Emití tu dictamen fundamentado',
@@ -140,7 +139,6 @@ const roleGuides: RoleGuide[] = [
     ],
     shortcuts: [
       { label: 'Abrir Panel de Revisión', to: '/revisiones' },
-      { label: 'Similitud IA', to: '/analisis-similitud' },
     ],
   },
   {
@@ -174,7 +172,6 @@ const roleGuides: RoleGuide[] = [
     ],
     shortcuts: [
       { label: 'Ir al Panel del Editor', to: '/editor' },
-      { label: 'Similitud IA', to: '/analisis-similitud' },
       { label: 'Gestionar Convocatorias', to: '/convocatorias' },
       { label: 'Portal y Revista', to: '/gestion-portal' },
       { label: 'Ver Estadísticas', to: '/admin/metricas' },
@@ -196,7 +193,7 @@ const roleGuides: RoleGuide[] = [
       {
         title: 'Supervisá el flujo editorial y la asistencia IA',
         description:
-          'Tenés acceso completo a Mesa de Entrada, Panel de Revisión, Panel del Editor y Similitud IA para destrabar expedientes o re-ejecutar análisis si hace falta.',
+          'Tenés acceso completo a Mesa de Entrada, Panel de Revisión y Panel del Editor para destrabar expedientes o re-ejecutar el análisis de similitud IA cuando haga falta.',
       },
       {
         title: 'Mantené el catálogo de Especialidades',
@@ -211,7 +208,6 @@ const roleGuides: RoleGuide[] = [
     ],
     shortcuts: [
       { label: 'Administrar Usuarios', to: '/admin/usuarios' },
-      { label: 'Similitud IA', to: '/analisis-similitud' },
       { label: 'Ver Especialidades', to: '/admin/especialidades' },
       { label: 'Abrir Auditoría', to: '/admin/auditoria' },
       { label: 'Ver Estadísticas', to: '/admin/metricas' },
@@ -231,9 +227,9 @@ const aiFeatures = [
       'Compara contra el Corpus interno del HIEF y bases científicas abiertas (OpenAlex, Crossref y Europe PMC) enviando solo frases clave breves, nunca el PDF completo.',
   },
   {
-    title: 'Lectura del reporte y comparación libre',
+    title: 'Lectura del reporte en el expediente',
     description:
-      'Distingue coincidencias literales, similitudes léxicas (%), si el fragmento figura citado y páginas exactas. En Similitud IA también podés comparar contra hasta 5 PDFs propios.',
+      'Distingue coincidencias literales, similitudes léxicas (%), si el fragmento figura citado y las páginas exactas directamente dentro del expediente, con botón para re-analizar si hace falta.',
   },
   {
     title: 'Asistencia no vinculante',
@@ -449,16 +445,10 @@ export function ManualUsuario() {
                   Revisión y Asistencia con Inteligencia Artificial
                 </h3>
                 <p className="mt-1 max-w-2xl text-sm text-[#35534d]">
-                  El sistema integra análisis de similitud textual para asistir la revisión científica sin reemplazar el criterio humano.
+                  El sistema integra análisis automático de similitud textual dentro de cada expediente para asistir la revisión científica sin reemplazar el criterio humano.
                 </p>
               </div>
             </div>
-            <Link
-              to="/analisis-similitud"
-              className="inline-flex w-fit shrink-0 items-center gap-2 rounded-xl bg-[#087d70] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#07584f]"
-            >
-              Abrir Similitud IA <ArrowRight size={15} />
-            </Link>
           </div>
 
           <div className="mt-5 grid gap-4 md:grid-cols-2">
