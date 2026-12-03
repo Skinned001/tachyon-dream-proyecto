@@ -87,15 +87,23 @@ export const deleteUsuario = async (id: number): Promise<void> => {
   }
 };
 
+export interface ResetPasswordResponse {
+  temporaryPassword: string;
+  emailSent?: boolean;
+  warning?: string;
+}
+
 // Reiniciar contraseña (Admin)
-export const resetPassword = async (id: number): Promise<string> => {
-  const { data } = await axiosClient.post<ApiResponse<{ temporaryPassword: string }>>(
+export const resetPassword = async (
+  id: number,
+): Promise<ResetPasswordResponse> => {
+  const { data } = await axiosClient.post<ApiResponse<ResetPasswordResponse>>(
     `/usuarios/${id}/reset-password`,
   );
   if (!data.success || !data.data) {
     throw new Error(data.error || 'Error al reiniciar contraseña');
   }
-  return data.data.temporaryPassword;
+  return data.data;
 };
 
 export const getUsuariosPendientes = async (): Promise<UsuarioPendiente[]> => {

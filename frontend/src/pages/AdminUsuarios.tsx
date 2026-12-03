@@ -91,6 +91,9 @@ export const AdminUsuarios = () => {
   const [createdPassword, setCreatedPassword] = useState<string | null>(null);
   const [createdUsername, setCreatedUsername] = useState('');
   const [passwordAction, setPasswordAction] = useState<'created' | 'reset' | null>(null);
+  const [passwordTargetEmail, setPasswordTargetEmail] = useState('');
+  const [passwordEmailSent, setPasswordEmailSent] = useState<boolean | null>(null);
+  const [passwordEmailWarning, setPasswordEmailWarning] = useState('');
   const [isCopied, setIsCopied] = useState(false);
   const [copyError, setCopyError] = useState('');
   const menuRef = useRef<HTMLDivElement>(null);
@@ -127,14 +130,21 @@ export const AdminUsuarios = () => {
     specialtyId: null,
   });
 
-  const resetCreateForm = () => {
-    resetForm();
-    setModalError('');
+  const resetPasswordModalState = () => {
     setCreatedPassword(null);
     setCreatedUsername('');
     setPasswordAction(null);
+    setPasswordTargetEmail('');
+    setPasswordEmailSent(null);
+    setPasswordEmailWarning('');
     setIsCopied(false);
     setCopyError('');
+  };
+
+  const resetCreateForm = () => {
+    resetForm();
+    setModalError('');
+    resetPasswordModalState();
   };
 
   const selectTab = (tab: 'gestion' | 'solicitudes') => {
@@ -184,9 +194,7 @@ export const AdminUsuarios = () => {
     });
     setEditingUserId(user.id);
     setShowPermissions(false);
-    setCreatedPassword(null);
-    setCreatedUsername('');
-    setPasswordAction(null);
+    resetPasswordModalState();
     setModalError('');
     setIsModalOpen(true);
     setOpenMenuId(null);
@@ -397,11 +405,14 @@ export const AdminUsuarios = () => {
     setError('');
     setBusyUserId(id);
     try {
-      const newPassword = await resetPassword(id);
+      const result = await resetPassword(id);
       const usuario = usuarios.find((item) => item.id === id);
       setCreatedUsername(usuario?.username ?? '');
-      setCreatedPassword(newPassword);
+      setCreatedPassword(result.temporaryPassword);
       setPasswordAction('reset');
+      setPasswordTargetEmail(usuario?.email ?? '');
+      setPasswordEmailSent(result.emailSent ?? null);
+      setPasswordEmailWarning(result.warning ?? '');
       setEditingUserId(null);
       setIsCopied(false);
       setCopyError('');
@@ -957,6 +968,25 @@ export const AdminUsuarios = () => {
                 </p>
               )}
             </div>
+
+            {passwordAction === 'reset' && passwordEmailWarning && (
+              <div
+                className="rounded-md border border-amber-200 bg-amber-50 p-3 text-left text-xs text-amber-800"
+                role="alert"
+              >
+                {passwordEmailWarning}
+              </div>
+            )}
+
+            {passwordAction === 'reset' &&
+              passwordEmailSent === true &&
+              !passwordEmailWarning &&
+              passwordTargetEmail && (
+                <p className="rounded-md border border-green-200 bg-green-50 p-2.5 text-xs text-green-800">
+                  También enviamos la contraseña temporal por correo a{' '}
+                  <strong>{passwordTargetEmail}</strong>.
+                </p>
+              )}
 
             <p className="text-xs text-gray-500">
               Guarda o comparte esta contraseña de forma segura. No se volverá a mostrar.

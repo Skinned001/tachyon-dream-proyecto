@@ -8,6 +8,7 @@ import {
   sendActivationEmail,
   sendApprovalEmail,
   sendDeactivationEmail,
+  sendPasswordResetEmail,
 } from '../../utils/mailer.js';
 import type { ApiResponse } from '../auth/auth.dto.js';
 import { UsuariosService } from './usuarios.service.js';
@@ -457,18 +458,38 @@ export class UsuariosController {
     }
 
     try {
-      const { temporaryPassword } = await this.usuariosService.resetPassword(id);
+      const { temporaryPassword, user } = await this.usuariosService.resetPassword(id);
+      let emailSent = true;
+      let warning: string | undefined;
+      try {
+        const fullName = `${user.first_name} ${user.last_name}`.trim() || user.username;
+        await sendPasswordResetEmail({
+          to: user.email,
+          name: fullName,
+          username: user.username,
+          temporaryPassword,
+        });
+      } catch (error: unknown) {
+        emailSent = false;
+        warning =
+          'La contraseña temporal fue generada, pero no se pudo enviar el correo. Compártela manualmente y verifica la configuración SMTP.';
+        console.error('No se pudo enviar el correo de restablecimiento:', error);
+      }
       await registrarAuditoria({
         userId: req.user?.id ?? null,
         actorRole: req.user?.role ?? null,
         action: 'USUARIO_PASSWORD_RESET',
         entityType: 'USUARIO',
         entityId: id,
-        summary: `Restableció la contraseña temporal del usuario #${id}.`,
+        summary: `Restableció la contraseña temporal del usuario #${id} (${user.email}).`,
       });
       res.status(200).json({
         success: true,
-        data: { temporaryPassword },
+        data: {
+          temporaryPassword,
+          emailSent,
+          ...(warning ? { warning } : {}),
+        },
       });
     } catch (error: unknown) {
       next(error);
