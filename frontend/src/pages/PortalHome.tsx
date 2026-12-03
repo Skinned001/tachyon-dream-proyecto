@@ -831,67 +831,55 @@ export function PortalHome() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="novedad-reader-title"
-            className="flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#cfe4dc] bg-[#fcfefd] shadow-[0_28px_70px_rgba(6,59,58,.32)]"
+            className="flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#cfe4dc] bg-[#fcfefd] shadow-[0_28px_70px_rgba(6,59,58,.32)]"
           >
-            {selectedNovedad.imageUrl && (
-              <div className="relative h-52 w-full shrink-0 overflow-hidden bg-[#063b3a] sm:h-64">
-                <img
-                  src={getPortalFileUrl(selectedNovedad.imageUrl)}
-                  alt={selectedNovedad.title}
-                  className="h-full w-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => setSelectedNovedad(null)}
-                  aria-label="Cerrar comunicado"
-                  className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-[#063b3a]/75 text-white shadow-md backdrop-blur-sm transition hover:bg-[#063b3a]"
-                >
-                  <X size={18} />
-                </button>
+            <header className="flex shrink-0 items-center justify-between gap-4 border-b border-[#e1eee8] bg-[#f4faf7] px-6 py-3.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="rounded-full bg-[#e1f3eb] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#07584f]">
+                  {selectedNovedad.category}
+                </span>
+                <span className="text-xs font-medium text-[#526e68]">
+                  {new Intl.DateTimeFormat('es-AR', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  }).format(new Date(selectedNovedad.createdAt))}
+                </span>
               </div>
-            )}
-
-            <header className="flex shrink-0 items-start justify-between gap-4 border-b border-[#e1eee8] bg-[#f4faf7] px-6 py-5">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-[#e1f3eb] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#07584f]">
-                    {selectedNovedad.category}
-                  </span>
-                  <span className="text-xs font-medium text-[#526e68]">
-                    {new Intl.DateTimeFormat('es-AR', {
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric',
-                    }).format(new Date(selectedNovedad.createdAt))}
-                  </span>
-                </div>
-                <h2
-                  id="novedad-reader-title"
-                  className="font-editorial mt-2.5 text-2xl leading-snug tracking-[-.02em] text-[#102f2d] sm:text-[28px]"
-                >
-                  {selectedNovedad.title}
-                </h2>
-              </div>
-
-              {!selectedNovedad.imageUrl && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedNovedad(null)}
-                  aria-label="Cerrar comunicado"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#cfe4dc] bg-white text-[#385f56] transition hover:bg-[#e7f4ee] hover:text-[#102f2d]"
-                >
-                  <X size={18} />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setSelectedNovedad(null)}
+                aria-label="Cerrar comunicado"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#cfe4dc] bg-white text-[#385f56] transition hover:bg-[#e7f4ee] hover:text-[#102f2d]"
+              >
+                <X size={18} />
+              </button>
             </header>
 
-            <div className="flex-1 overflow-y-auto px-6 py-5">
-              <p className="whitespace-pre-line text-[15px] leading-7 text-[#244f47]">
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 sm:px-8 sm:py-6">
+              {selectedNovedad.imageUrl && (
+                <div className="mb-5 overflow-hidden rounded-xl border border-[#dcebe4] bg-[#063b3a]/5">
+                  <img
+                    src={getPortalFileUrl(selectedNovedad.imageUrl)}
+                    alt={selectedNovedad.title}
+                    className="max-h-64 w-full object-cover"
+                  />
+                </div>
+              )}
+
+              <h2
+                id="novedad-reader-title"
+                className="font-editorial text-2xl leading-snug tracking-[-.02em] text-[#102f2d] sm:text-3xl"
+              >
+                {selectedNovedad.title}
+              </h2>
+
+              <p className="mt-4 whitespace-pre-line text-[15px] leading-7 text-[#244f47]">
                 {selectedNovedad.summary}
               </p>
             </div>
 
-            <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#e1eee8] bg-[#f7fbf9] px-6 py-4">
+            <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#e1eee8] bg-[#f7fbf9] px-6 py-3.5">
               <div className="flex flex-wrap items-center gap-2.5">
                 {selectedNovedad.attachmentUrl && (
                   <a
