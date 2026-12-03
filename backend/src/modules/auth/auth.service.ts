@@ -108,8 +108,11 @@ export class AuthService {
       const convocatoriaId = input.convocatoriaId ?? null;
       if (convocatoriaId !== null) {
         const convocatoria = await Convocatoria.findByPk(convocatoriaId, { transaction });
-        if (!convocatoria) {
-          throw new AuthError(400, 'La convocatoria seleccionada no existe');
+        if (!convocatoria || convocatoria.estado !== 'ABIERTA') {
+          throw new AuthError(
+            400,
+            'Solo se puede asociar el registro a una convocatoria abierta',
+          );
         }
       }
 

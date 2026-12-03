@@ -53,11 +53,16 @@ export const PanelUsuarios = ({
         getUsuariosPendientes(),
         getConvocatoriasGestion().catch(() => [] as Convocatoria[]),
       ]);
+      const convocatoriasAbiertas = convs.filter((c) => c.estado === 'ABIERTA');
+      const abiertasIds = new Set(convocatoriasAbiertas.map((c) => c.id));
       setUsuarios(pendientes);
-      setConvocatorias(convs);
+      setConvocatorias(convocatoriasAbiertas);
       const initialMap: Record<number, string> = {};
       for (const item of pendientes) {
-        initialMap[item.id] = item.convocatoriaId ? String(item.convocatoriaId) : '';
+        initialMap[item.id] =
+          item.convocatoriaId && abiertasIds.has(item.convocatoriaId)
+            ? String(item.convocatoriaId)
+            : '';
       }
       setSelectedConvocatoriaByUser(initialMap);
     } catch (requestError: unknown) {

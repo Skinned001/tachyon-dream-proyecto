@@ -308,8 +308,11 @@ export class UsuariosService {
       if (convocatoriaId !== undefined) {
         if (convocatoriaId !== null) {
           const conv = await Convocatoria.findByPk(convocatoriaId, { transaction });
-          if (!conv) {
-            throw new UsuariosError(400, 'La convocatoria seleccionada no existe');
+          if (!conv || conv.estado !== 'ABIERTA') {
+            throw new UsuariosError(
+              400,
+              'Solo se puede aceptar el perfil en una convocatoria abierta',
+            );
           }
         }
         usuario.convocatoriaId = convocatoriaId;
