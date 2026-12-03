@@ -117,7 +117,7 @@ export function ArticleStateBadge({ state }: { state: ArticleState }) {
   };
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[10px] font-semibold ${config.className}`}
+      className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold ${config.className}`}
     >
       {config.label}
     </span>
@@ -128,7 +128,7 @@ export function VerdictBadge({ verdict }: { verdict: ReviewVerdict }) {
   const config = verdictConfig[verdict];
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold ${config.className}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${config.className}`}
     >
       {verdict === 'APROBAR' ? (
         <CheckCircle2 size={12} />
@@ -155,8 +155,8 @@ export function AiPreliminaryCard({
     return (
       <div className="rounded-xl border border-dashed border-[#b9d8ca] bg-[#f5fbf8] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-[11px] font-semibold text-[#385f56]">
-            <Bot size={15} className="text-[#087d70]" />
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#385f56]">
+            <Bot size={17} className="text-[#087d70]" />
             Análisis automático de similitud (IA)
           </div>
           {onReanalyze && (
@@ -164,18 +164,18 @@ export function AiPreliminaryCard({
               type="button"
               disabled={reanalyzing}
               onClick={onReanalyze}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#b9d8ca] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#087366] transition hover:bg-[#e7f4ee] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#b9d8ca] bg-white px-3 py-1.5 text-xs font-semibold text-[#087366] transition hover:bg-[#e7f4ee] disabled:opacity-50"
             >
               {reanalyzing ? (
-                <Loader2 className="animate-spin" size={12} />
+                <Loader2 className="animate-spin" size={14} />
               ) : (
-                <RefreshCw size={12} />
+                <RefreshCw size={14} />
               )}
               {reanalyzing ? 'Analizando...' : 'Analizar ahora'}
             </button>
           )}
         </div>
-        <p className="mt-1.5 text-[11px] leading-5 text-[#58786f]">
+        <p className="mt-2 text-sm leading-6 text-[#58786f]">
           El análisis automático de similitud todavía está en proceso o pendiente para esta versión. Se actualizará aquí al completarse (o podés ejecutarlo manualmente).
         </p>
       </div>
@@ -202,19 +202,19 @@ export function AiPreliminaryCard({
   return (
     <div className={`rounded-xl border p-4 ${containerClass}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#07584f]">
+        <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[#07584f]">
           {isError ? (
-            <AlertCircle size={15} className="text-rose-700" />
+            <AlertCircle size={17} className="text-rose-700" />
           ) : isNotEvaluable ? (
-            <AlertCircle size={15} className="text-amber-700" />
+            <AlertCircle size={17} className="text-amber-700" />
           ) : (
-            <Sparkles size={15} />
+            <Sparkles size={17} />
           )}
           <span className={isError ? 'text-rose-900' : isNotEvaluable ? 'text-amber-900' : 'text-[#07584f]'}>
             Análisis de similitud asistido (apoyo editorial)
           </span>
           <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
               isError
                 ? 'bg-rose-100 text-rose-800'
                 : isNotEvaluable
@@ -232,8 +232,8 @@ export function AiPreliminaryCard({
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="font-data text-[10px] text-[#52766d]">
+        <div className="flex items-center gap-2.5">
+          <span className="font-data text-xs text-[#52766d]">
             {formatDateTime(report.analyzedAt)}
           </span>
           {onReanalyze && (
@@ -241,12 +241,12 @@ export function AiPreliminaryCard({
               type="button"
               disabled={reanalyzing}
               onClick={onReanalyze}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#b9d8ca] bg-white px-2.5 py-1 text-[10px] font-semibold text-[#087366] transition hover:bg-[#e7f4ee] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#b9d8ca] bg-white px-3 py-1.5 text-xs font-semibold text-[#087366] transition hover:bg-[#e7f4ee] disabled:opacity-50"
             >
               {reanalyzing ? (
-                <Loader2 className="animate-spin" size={11} />
+                <Loader2 className="animate-spin" size={13} />
               ) : (
-                <RefreshCw size={11} />
+                <RefreshCw size={13} />
               )}
               {reanalyzing ? 'Analizando...' : isError ? 'Reintentar' : 'Re-analizar'}
             </button>
@@ -255,7 +255,7 @@ export function AiPreliminaryCard({
       </div>
 
       <p
-        className={`mt-2 text-xs leading-5 ${
+        className={`mt-2.5 text-sm leading-6 ${
           isError ? 'text-rose-800' : isNotEvaluable ? 'text-amber-900' : 'text-[#244f47]'
         }`}
       >
@@ -263,22 +263,22 @@ export function AiPreliminaryCard({
       </p>
 
       {!isError && (
-        <div className="mt-3 grid gap-2 sm:grid-cols-3">
-          <div className="rounded-lg border border-[#d5e6df] bg-white px-3 py-2">
-            <p className="text-[10px] text-[#58786f]">Coincidencias literales</p>
-            <p className="font-data mt-0.5 text-xs font-semibold text-[#173d3b]">
+        <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+          <div className="rounded-lg border border-[#d5e6df] bg-white px-3.5 py-2.5">
+            <p className="text-xs font-medium text-[#58786f]">Coincidencias literales</p>
+            <p className="font-data mt-0.5 text-base font-bold text-[#173d3b]">
               {exactCount}
             </p>
           </div>
-          <div className="rounded-lg border border-[#d5e6df] bg-white px-3 py-2">
-            <p className="text-[10px] text-[#58786f]">Similitudes léxicas</p>
-            <p className="font-data mt-0.5 text-xs font-semibold text-[#173d3b]">
+          <div className="rounded-lg border border-[#d5e6df] bg-white px-3.5 py-2.5">
+            <p className="text-xs font-medium text-[#58786f]">Similitudes léxicas</p>
+            <p className="font-data mt-0.5 text-base font-bold text-[#173d3b]">
               {lexicalCount}
             </p>
           </div>
-          <div className="rounded-lg border border-[#d5e6df] bg-white px-3 py-2">
-            <p className="text-[10px] text-[#58786f]">Fuentes evaluadas</p>
-            <p className="font-data mt-0.5 text-xs font-semibold text-[#173d3b]">
+          <div className="rounded-lg border border-[#d5e6df] bg-white px-3.5 py-2.5">
+            <p className="text-xs font-medium text-[#58786f]">Fuentes evaluadas</p>
+            <p className="font-data mt-0.5 text-base font-bold text-[#173d3b]">
               {report.sourcesEvaluated}
             </p>
           </div>
@@ -286,12 +286,12 @@ export function AiPreliminaryCard({
       )}
 
       {queriedProviders.length > 0 && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-semibold text-[#52766d]">Fuentes:</span>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-[#52766d]">Fuentes:</span>
           {queriedProviders.map((provider) => (
             <span
               key={provider}
-              className="rounded-full border border-[#cfe4dc] bg-white px-2 py-0.5 text-[10px] font-medium text-[#385f56]"
+              className="rounded-full border border-[#cfe4dc] bg-white px-2.5 py-0.5 text-xs font-medium text-[#385f56]"
             >
               {PROVIDER_LABELS[provider] ?? provider}
             </span>
@@ -302,32 +302,32 @@ export function AiPreliminaryCard({
       {warnings.map((warning) => (
         <p
           key={warning}
-          className="mt-2 rounded-lg bg-[#fff7e6] px-2.5 py-1.5 text-[11px] text-[#85500b]"
+          className="mt-2.5 rounded-lg bg-[#fff7e6] px-3 py-2 text-xs text-[#85500b]"
         >
           {warning}
         </p>
       ))}
 
       {findings.length > 0 && (
-        <details className="mt-3 rounded-lg border border-[#d5e6df] bg-white px-3 py-2">
-          <summary className="cursor-pointer text-[11px] font-semibold text-[#07584f]">
+        <details className="mt-3 rounded-lg border border-[#d5e6df] bg-white px-3.5 py-2.5">
+          <summary className="cursor-pointer text-sm font-semibold text-[#07584f]">
             Ver detalle de coincidencias ({findings.length})
           </summary>
-          <div className="mt-2.5 space-y-2.5">
+          <div className="mt-3 space-y-3">
             {findings.slice(0, 10).map((finding, index) => {
               const safeUrl = resolveSafeSourceUrl(finding.sourceUrl);
               return (
                 <div
                   key={`${finding.sourceLabel}-${finding.sourcePage}-${index}`}
-                  className="rounded-lg border border-[#e3eee9] bg-[#f8fcfa] p-3"
+                  className="rounded-lg border border-[#e3eee9] bg-[#f8fcfa] p-3.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full bg-[#d7f2e6] px-2 py-0.5 text-[10px] font-semibold text-[#07584f]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-[#d7f2e6] px-2.5 py-0.5 text-xs font-semibold text-[#07584f]">
                         {PROVIDER_LABELS[finding.provider] ?? finding.provider}
                       </span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                           finding.matchType === 'exact'
                             ? 'bg-[#fce8e6] text-[#9b2c25]'
                             : 'bg-[#fff3d6] text-[#85500b]'
@@ -338,12 +338,12 @@ export function AiPreliminaryCard({
                           : `Similitud léxica · ${finding.similarityScore}%`}
                       </span>
                       {finding.isCited && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#e6f0ff] px-2 py-0.5 text-[10px] font-semibold text-[#1e4d8c]">
-                          <BookMarked size={10} /> Citada en bibliografía
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#e6f0ff] px-2.5 py-0.5 text-xs font-semibold text-[#1e4d8c]">
+                          <BookMarked size={12} /> Citada en bibliografía
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 text-[10px] text-[#52766d]">
+                    <div className="flex items-center gap-2.5 text-xs text-[#52766d]">
                       <span>
                         Pág. obj. {finding.targetPage} · fuente {finding.sourcePage}
                       </span>
@@ -354,20 +354,20 @@ export function AiPreliminaryCard({
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 font-semibold text-[#087d70] hover:underline"
                         >
-                          Fuente <ExternalLink size={11} />
+                          Fuente <ExternalLink size={12} />
                         </a>
                       )}
                     </div>
                   </div>
-                  <p className="mt-1.5 text-[11px] font-semibold text-[#173d3b]">
+                  <p className="mt-2 text-sm font-semibold text-[#173d3b]">
                     {finding.sourceLabel}
                     {finding.year ? ` (${finding.year})` : ''}
                   </p>
-                  <blockquote className="mt-1.5 border-l-2 border-[#82c4a9] pl-2.5 text-[11px] leading-relaxed text-[#244f47]">
+                  <blockquote className="mt-2 border-l-2 border-[#82c4a9] pl-3 text-sm leading-relaxed text-[#244f47]">
                     “{finding.excerpt}”
                   </blockquote>
                   {finding.sourceExcerpt && finding.matchType !== 'exact' && (
-                    <blockquote className="mt-1 border-l-2 border-[#cfe4dc] pl-2.5 text-[11px] leading-relaxed text-[#52766d]">
+                    <blockquote className="mt-1.5 border-l-2 border-[#cfe4dc] pl-3 text-sm leading-relaxed text-[#52766d]">
                       Fuente: “{finding.sourceExcerpt}”
                     </blockquote>
                   )}
@@ -375,7 +375,7 @@ export function AiPreliminaryCard({
               );
             })}
             {findings.length > 10 && (
-              <p className="text-[10px] text-[#58786f]">
+              <p className="text-xs text-[#58786f]">
                 Se muestran las 10 coincidencias principales de {findings.length}.
               </p>
             )}
@@ -383,7 +383,7 @@ export function AiPreliminaryCard({
         </details>
       )}
 
-      <p className="mt-2.5 border-t border-[#d5e6df]/70 pt-2 text-[10px] leading-4 text-[#58786f]">
+      <p className="mt-3 border-t border-[#d5e6df]/70 pt-2.5 text-xs leading-5 text-[#58786f]">
         {report.disclaimer}
       </p>
     </div>
@@ -401,7 +401,7 @@ export function VersionHistoryPanel({
 }) {
   if (versions.length === 0) {
     return (
-      <p className="text-xs text-[#58786f]">
+      <p className="text-sm text-[#58786f]">
         No hay versiones cargadas para este manuscrito.
       </p>
     );
@@ -422,15 +422,15 @@ export function VersionHistoryPanel({
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <span className="font-data rounded-md bg-[#087d70] px-2 py-0.5 text-[10px] font-semibold text-white">
+                <span className="font-data rounded-md bg-[#087d70] px-2.5 py-0.5 text-xs font-semibold text-white">
                   v{version.version_number}
                 </span>
                 {isLatest && (
-                  <span className="rounded-full bg-[#d7f2e6] px-2 py-0.5 text-[10px] font-semibold text-[#07584f]">
+                  <span className="rounded-full bg-[#d7f2e6] px-2.5 py-0.5 text-xs font-semibold text-[#07584f]">
                     Versión vigente
                   </span>
                 )}
-                <span className="text-[11px] text-[#58786f]">
+                <span className="text-xs text-[#58786f]">
                   {formatDateTime(version.createdAt)}
                 </span>
               </div>
@@ -439,20 +439,20 @@ export function VersionHistoryPanel({
                   href={getArticuloPdfUrl(articleId, version.id)}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#b9d8ca] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#087366] transition hover:bg-[#e7f4ee]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#b9d8ca] bg-white px-3 py-1.5 text-xs font-semibold text-[#087366] transition hover:bg-[#e7f4ee]"
                 >
-                  <FileText size={13} />
+                  <FileText size={14} />
                   Ver PDF v{version.version_number}
                 </a>
               )}
             </div>
 
             {version.version_number >= 2 && version.body_text && (
-              <div className="mt-3 rounded-lg border border-[#dcebe5] bg-white p-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-[#52766d]">
+              <div className="mt-3 rounded-lg border border-[#dcebe5] bg-white p-3.5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#52766d]">
                   Nota de corrección del autor
                 </p>
-                <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-[#244f47]">
+                <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-[#244f47]">
                   {version.body_text}
                 </p>
               </div>
@@ -466,17 +466,17 @@ export function VersionHistoryPanel({
 
             {version.reviews.length > 0 && (
               <div className="mt-3 space-y-2.5 border-t border-[#e3eee9] pt-3">
-                <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-[#52766d]">
-                  <MessageSquare size={12} />
+                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#52766d]">
+                  <MessageSquare size={14} />
                   Dictámenes del Comité ({version.reviews.length})
                 </p>
                 {version.reviews.map((review) => (
                   <div
                     key={review.id}
-                    className="rounded-lg border border-[#dcebe5] bg-white p-3"
+                    className="rounded-lg border border-[#dcebe5] bg-white p-3.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#173d3b]">
+                      <span className="text-sm font-semibold text-[#173d3b]">
                         {showReviewerNames && review.reviewerName
                           ? `${review.reviewerLabel} (${review.reviewerName})`
                           : review.reviewerLabel}
@@ -485,16 +485,16 @@ export function VersionHistoryPanel({
                       <VerdictBadge verdict={review.verdict} />
                     </div>
                     {review.observations.length > 0 && (
-                      <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-[#244f47]">
+                      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[#244f47]">
                         {review.observations.map((obs, obsIdx) => (
                           <li key={obsIdx}>{obs}</li>
                         ))}
                       </ul>
                     )}
-                    <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-[#45665f]">
+                    <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#45665f]">
                       {review.comments}
                     </p>
-                    <p className="mt-2 text-[10px] text-[#78918a]">
+                    <p className="mt-2 text-xs text-[#78918a]">
                       {formatDateTime(review.createdAt)}
                     </p>
                   </div>

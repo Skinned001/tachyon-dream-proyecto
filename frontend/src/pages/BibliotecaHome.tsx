@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDownToLine, BookMarked, BookOpen, ChevronLeft, ChevronRight, Eye, FileText, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowDownToLine, BookMarked, BookOpen, Eye, FileText, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { PaginationBar } from '../components/ui/PaginationBar';
 import {
   getFavoriteKey,
   getFavoritosBiblioteca,
@@ -545,65 +546,14 @@ export const BibliotecaHome = () => {
                 );
               })}
             </div>
-            {totalPages > 1 && (
-              <nav
-                aria-label="Paginación de biblioteca"
-                className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#cfe4dc] bg-[#f7fbf9] px-4 py-3"
-              >
-                <span className="text-xs font-medium text-[#526e68]">
-                  Página <strong className="text-[#173d3b]">{safePage}</strong> de{' '}
-                  <strong className="text-[#173d3b]">{totalPages}</strong>
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={safePage <= 1}
-                    onClick={() => goToPage(safePage - 1)}
-                    className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#cfe4dc] bg-white px-3 text-xs font-semibold text-[#173d3b] transition hover:bg-[#e7f4ee] disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    <ChevronLeft size={14} /> Anterior
-                  </button>
-                  {Array.from({ length: totalPages }, (_, index) => index + 1)
-                    .filter(
-                      (page) =>
-                        page === 1 ||
-                        page === totalPages ||
-                        Math.abs(page - safePage) <= 1,
-                    )
-                    .map((page, idx, visiblePages) => {
-                      const prevPage = visiblePages[idx - 1];
-                      const showEllipsis = prevPage !== undefined && page - prevPage > 1;
-                      return (
-                        <span key={page} className="inline-flex items-center gap-1.5">
-                          {showEllipsis && (
-                            <span className="px-1 text-xs text-[#668079]">…</span>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => goToPage(page)}
-                            aria-current={page === safePage ? 'page' : undefined}
-                            className={`h-9 min-w-[36px] rounded-xl border px-2.5 text-xs font-semibold transition ${
-                              page === safePage
-                                ? 'border-[#087d70] bg-[#087d70] text-white shadow-sm'
-                                : 'border-[#cfe4dc] bg-white text-[#173d3b] hover:bg-[#e7f4ee]'
-                            }`}
-                          >
-                            {page}
-                          </button>
-                        </span>
-                      );
-                    })}
-                  <button
-                    type="button"
-                    disabled={safePage >= totalPages}
-                    onClick={() => goToPage(safePage + 1)}
-                    className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#cfe4dc] bg-white px-3 text-xs font-semibold text-[#173d3b] transition hover:bg-[#e7f4ee] disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    Siguiente <ChevronRight size={14} />
-                  </button>
-                </div>
-              </nav>
-            )}
+            <PaginationBar
+              currentPage={safePage}
+              totalItems={visibleResources.length}
+              itemsPerPage={ITEMS_PER_PAGE}
+              onPageChange={goToPage}
+              ariaLabel="Paginación de biblioteca"
+              itemLabel="recursos"
+            />
             </>
           ) : (
             <div className="rounded-2xl border border-dashed border-[#a9d2c1] bg-[#f3faf6] px-6 py-16 text-center">

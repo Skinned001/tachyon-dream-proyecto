@@ -141,13 +141,13 @@ export function AnalisisSimilitud() {
   return (
     <div className="space-y-7">
       <section>
-        <p className="text-[10px] font-semibold uppercase tracking-[.17em] text-[#52766d]">
+        <p className="text-xs font-semibold uppercase tracking-[.17em] text-[#52766d]">
           Apoyo editorial
         </p>
         <h2 className="font-editorial mt-2 text-[32px] tracking-[-.03em] text-[#173d3b]">
           Análisis de similitud
         </h2>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-[#52766d]">
+        <p className="mt-2 max-w-3xl text-[15px] leading-6 text-[#52766d]">
           Compara coincidencias literales y léxicas contra publicaciones del Hospital
           Evita, bases científicas abiertas (OpenAlex, Crossref y Europe PMC) o PDFs
           cargados. Es una herramienta de apoyo y no emite dictámenes automáticos de plagio.
@@ -166,11 +166,11 @@ export function AnalisisSimilitud() {
                 : 'border-[#d5e6df] hover:bg-[#f3faf6]'
             }`}
           >
-            <span className="flex items-center gap-2 text-sm font-semibold text-[#173d3b]">
-              <Database size={16} className="text-[#087d70]" />
+            <span className="flex items-center gap-2 text-[15px] font-semibold text-[#173d3b]">
+              <Database size={17} className="text-[#087d70]" />
               Corpus HIEF y APIs científicas
             </span>
-            <span className="mt-1 block text-xs text-[#52766d]">
+            <span className="mt-1.5 block text-sm leading-snug text-[#52766d]">
               Cruza contra publicaciones internas y literatura científica gratuita.
             </span>
           </button>
@@ -185,11 +185,11 @@ export function AnalisisSimilitud() {
                 : 'border-[#d5e6df] hover:bg-[#f3faf6]'
             }`}
           >
-            <span className="flex items-center gap-2 text-sm font-semibold text-[#173d3b]">
-              <UploadCloud size={16} className="text-[#087d70]" />
+            <span className="flex items-center gap-2 text-[15px] font-semibold text-[#173d3b]">
+              <UploadCloud size={17} className="text-[#087d70]" />
               Cargar mis referencias
             </span>
-            <span className="mt-1 block text-xs text-[#52766d]">
+            <span className="mt-1.5 block text-sm leading-snug text-[#52766d]">
               Compara directamente contra hasta 5 PDFs que selecciones.
             </span>
           </button>
@@ -204,11 +204,11 @@ export function AnalisisSimilitud() {
                 : 'border-[#d5e6df] hover:bg-[#f3faf6]'
             }`}
           >
-            <span className="flex items-center gap-2 text-sm font-semibold text-[#173d3b]">
-              <Sparkles size={16} className="text-[#087d70]" />
+            <span className="flex items-center gap-2 text-[15px] font-semibold text-[#173d3b]">
+              <Sparkles size={17} className="text-[#087d70]" />
               Modo demostración
             </span>
-            <span className="mt-1 block text-xs text-[#52766d]">
+            <span className="mt-1.5 block text-sm leading-snug text-[#52766d]">
               Ejecuta un caso de prueba controlado con textos sintéticos.
             </span>
           </button>
@@ -216,52 +216,52 @@ export function AnalisisSimilitud() {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           {sourceMode === 'corpus' && (
-            <div className="grid gap-3 rounded-xl border border-[#d5e6df] bg-[#f8fcfa] p-4 md:grid-cols-3">
-              <label className="flex cursor-pointer items-start gap-2.5 text-xs text-[#244f47]">
+            <div className="grid gap-3.5 rounded-xl border border-[#d5e6df] bg-[#f8fcfa] p-4 md:grid-cols-3">
+              <label className="flex cursor-pointer items-start gap-2.5 text-sm text-[#244f47]">
                 <input
                   type="checkbox"
                   checked={includeInternalCorpus}
                   onChange={(event) => setIncludeInternalCorpus(event.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-[#82c4a9] accent-[#087d70]"
+                  className="mt-1 h-4 w-4 rounded border-[#82c4a9] accent-[#087d70]"
                 />
                 <span>
                   <span className="block font-semibold">Corpus interno HIEF</span>
-                  <span className="text-[11px] text-[#52766d]">
+                  <span className="mt-0.5 block text-xs leading-relaxed text-[#52766d]">
                     Artículos publicados y biblioteca pública local.
                   </span>
                 </span>
               </label>
 
-              <label className="flex cursor-pointer items-start gap-2.5 text-xs text-[#244f47]">
+              <label className="flex cursor-pointer items-start gap-2.5 text-sm text-[#244f47]">
                 <input
                   type="checkbox"
                   checked={includeScientificApis}
                   onChange={(event) => setIncludeScientificApis(event.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-[#82c4a9] accent-[#087d70]"
+                  className="mt-1 h-4 w-4 rounded border-[#82c4a9] accent-[#087d70]"
                 />
                 <span>
                   <span className="block font-semibold">APIs científicas gratuitas</span>
-                  <span className="text-[11px] text-[#52766d]">
+                  <span className="mt-0.5 block text-xs leading-relaxed text-[#52766d]">
                     OpenAlex, Crossref y Europe PMC (solo frases clave).
                   </span>
                 </span>
               </label>
 
-              <label className="flex cursor-pointer items-start gap-2.5 text-xs text-[#244f47]">
+              <label className="flex cursor-pointer items-start gap-2.5 text-sm text-[#244f47]">
                 <input
                   type="checkbox"
                   checked={includeOpenWeb}
                   onChange={(event) => setIncludeOpenWeb(event.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-[#82c4a9] accent-[#087d70]"
+                  className="mt-1 h-4 w-4 rounded border-[#82c4a9] accent-[#087d70]"
                 />
                 <span>
-                  <span className="inline-flex items-center gap-1 font-semibold">
-                    <Globe size={12} /> Web abierta
-                    <span className="rounded-full bg-[#e7f4ee] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#07584f]">
+                  <span className="inline-flex items-center gap-1.5 font-semibold">
+                    <Globe size={14} /> Web abierta
+                    <span className="rounded-full bg-[#e7f4ee] px-2 py-0.5 text-xs font-semibold text-[#07584f]">
                       Base lista
                     </span>
                   </span>
-                  <span className="block text-[11px] text-[#52766d]">
+                  <span className="mt-0.5 block text-xs leading-relaxed text-[#52766d]">
                     Conector preparado para SearXNG o Brave Search.
                   </span>
                 </span>
@@ -270,7 +270,7 @@ export function AnalisisSimilitud() {
           )}
 
           <label className="block">
-            <span className="mb-2 block text-xs font-semibold text-[#244f47]">
+            <span className="mb-2 block text-sm font-semibold text-[#244f47]">
               Texto objetivo
             </span>
             <textarea
@@ -285,19 +285,19 @@ export function AnalisisSimilitud() {
               placeholder="Pega aquí el resumen o fragmento del manuscrito a evaluar..."
               className="w-full rounded-xl border border-[#bfdcd0] bg-white p-4 text-sm text-[#173d3b] outline-none focus:border-[#087d70] focus:ring-4 focus:ring-[#bce8d8]/70"
             />
-            <span className="mt-1 block text-right text-[10px] text-[#52766d]">
+            <span className="mt-1 block text-right text-xs text-[#52766d]">
               {targetText.length.toLocaleString('es-AR')} / 20.000 caracteres
             </span>
           </label>
 
           <div className="rounded-xl border border-dashed border-[#82c4a9] bg-[#f3faf6] p-4">
             <label className="flex cursor-pointer items-center gap-3">
-              <UploadCloud size={19} className="shrink-0 text-[#087366]" />
+              <UploadCloud size={20} className="shrink-0 text-[#087366]" />
               <span className="min-w-0">
-                <span className="block text-xs font-semibold text-[#244f47]">
+                <span className="block text-sm font-semibold text-[#244f47]">
                   {targetFile ? targetFile.name : 'O selecciona un PDF objetivo'}
                 </span>
-                <span className="block text-[10px] text-[#526e68]">
+                <span className="block text-xs text-[#526e68]">
                   Máximo 10 MB. Si adjuntas un PDF, se analizará en lugar del texto pegado.
                 </span>
               </span>
@@ -312,7 +312,7 @@ export function AnalisisSimilitud() {
 
           {sourceMode === 'uploaded' && (
             <label className="block rounded-xl border border-dashed border-[#82c4a9] bg-[#f3faf6] p-4">
-              <span className="mb-2 block text-xs font-semibold text-[#244f47]">
+              <span className="mb-2 block text-sm font-semibold text-[#244f47]">
                 PDFs de referencia
               </span>
               <input
@@ -320,21 +320,21 @@ export function AnalisisSimilitud() {
                 accept="application/pdf,.pdf"
                 multiple
                 onChange={(event) => handleReferenceFiles(event.target.files)}
-                className="block w-full text-xs text-[#526e68] file:mr-3 file:rounded-lg file:border-0 file:bg-[#d7f2e6] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#07584f]"
+                className="block w-full text-sm text-[#526e68] file:mr-3 file:rounded-lg file:border-0 file:bg-[#d7f2e6] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#07584f]"
               />
-              <span className="mt-2 block text-[10px] text-[#526e68]">
+              <span className="mt-2 block text-xs text-[#526e68]">
                 Hasta 5 PDFs; máximo 20 MB en total con el objetivo.
               </span>
               {referenceFiles.length > 0 && (
-                <span className="mt-1 block text-[10px] text-[#087366]">
+                <span className="mt-1 block text-xs font-medium text-[#087366]">
                   {referenceFiles.length} referencia(s) seleccionada(s).
                 </span>
               )}
             </label>
           )}
 
-          <div className="flex items-start gap-2 rounded-xl border border-[#d5e6df] bg-[#f8fcfa] p-3 text-[11px] leading-5 text-[#45665f]">
-            <ShieldCheck className="mt-0.5 shrink-0 text-[#087366]" size={15} />
+          <div className="flex items-start gap-2.5 rounded-xl border border-[#d5e6df] bg-[#f8fcfa] p-3.5 text-sm leading-6 text-[#45665f]">
+            <ShieldCheck className="mt-0.5 shrink-0 text-[#087366]" size={18} />
             <span>
               {sourceMode === 'corpus' && includeScientificApis
                 ? 'Nunca se envía el archivo PDF ni datos personales a internet: solo se consultan frases técnicas breves para localizar literatura comparable. No cargues información de pacientes.'
@@ -343,8 +343,8 @@ export function AnalisisSimilitud() {
           </div>
 
           {error && (
-            <p role="alert" className="flex items-center gap-2 text-xs text-[#a3342d]">
-              <AlertCircle size={15} /> {error}
+            <p role="alert" className="flex items-center gap-2 text-sm font-medium text-[#a3342d]">
+              <AlertCircle size={16} /> {error}
             </p>
           )}
 
@@ -372,21 +372,21 @@ export function AnalisisSimilitud() {
                 <AlertCircle className="mt-0.5 shrink-0 text-[#a66a13]" size={20} />
               )}
               <div>
-                <h3 className="text-sm font-semibold text-[#173d3b]">
+                <h3 className="text-base font-semibold text-[#173d3b]">
                   {report.status === 'completed' ? 'Análisis completado' : 'No evaluable'}
                 </h3>
-                <p className="mt-1 text-xs leading-5 text-[#52766d]">{report.message}</p>
+                <p className="mt-1 text-sm leading-6 text-[#52766d]">{report.message}</p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded-full bg-[#e7f4ee] px-2.5 py-1 text-[10px] font-semibold text-[#07584f]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-[#e7f4ee] px-3 py-1 text-xs font-semibold text-[#07584f]">
                 {report.sourcesEvaluated} fuente(s) evaluada(s)
               </span>
               {report.queriedProviders.map((provider) => (
                 <span
                   key={provider}
-                  className="rounded-full border border-[#cfe4dc] bg-white px-2.5 py-1 text-[10px] font-medium text-[#385f56]"
+                  className="rounded-full border border-[#cfe4dc] bg-white px-3 py-1 text-xs font-medium text-[#385f56]"
                 >
                   {PROVIDER_LABELS[provider] ?? provider}
                 </span>
@@ -395,11 +395,11 @@ export function AnalisisSimilitud() {
           </div>
 
           {report.queriesUsed.length > 0 && (
-            <details className="rounded-xl border border-[#e3eee9] bg-[#f8fcfa] px-4 py-2.5 text-xs text-[#45665f]">
+            <details className="rounded-xl border border-[#e3eee9] bg-[#f8fcfa] px-4 py-3 text-sm text-[#45665f]">
               <summary className="cursor-pointer font-semibold text-[#244f47]">
                 Frases clave enviadas a APIs científicas ({report.queriesUsed.length})
               </summary>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-[11px]">
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
                 {report.queriesUsed.map((query, idx) => (
                   <li key={`${idx}-${query.slice(0, 16)}`}>{query}</li>
                 ))}
@@ -408,14 +408,14 @@ export function AnalisisSimilitud() {
           )}
 
           {report.warnings.map((warning) => (
-            <p key={warning} className="rounded-lg bg-[#fff7e6] px-3 py-2 text-xs text-[#85500b]">
+            <p key={warning} className="rounded-lg bg-[#fff7e6] px-3.5 py-2.5 text-sm text-[#85500b]">
               {warning}
             </p>
           ))}
 
           {report.findings.length > 0 ? (
-            <div className="space-y-3">
-              <h4 className="text-xs font-semibold text-[#244f47]">
+            <div className="space-y-3.5">
+              <h4 className="text-sm font-semibold text-[#244f47]">
                 Coincidencias potenciales: {report.findings.length}
               </h4>
               {report.findings.map((finding, index) => {
@@ -426,13 +426,13 @@ export function AnalisisSimilitud() {
                     className="rounded-xl border border-[#d5e6df] bg-[#f8fcfa] p-4"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-full bg-[#d7f2e6] px-2 py-0.5 text-[10px] font-semibold text-[#07584f]">
+                      <div className="min-w-0 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-[#d7f2e6] px-2.5 py-0.5 text-xs font-semibold text-[#07584f]">
                             {PROVIDER_LABELS[finding.provider] ?? finding.provider}
                           </span>
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                               finding.matchType === 'exact'
                                 ? 'bg-[#fce8e6] text-[#9b2c25]'
                                 : 'bg-[#fff3d6] text-[#85500b]'
@@ -443,18 +443,18 @@ export function AnalisisSimilitud() {
                               : `Similitud léxica · ${finding.similarityScore}%`}
                           </span>
                           {finding.isCited && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#e6f0ff] px-2 py-0.5 text-[10px] font-semibold text-[#1e4d8c]">
-                              <BookMarked size={11} /> Citada en bibliografía
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#e6f0ff] px-2.5 py-0.5 text-xs font-semibold text-[#1e4d8c]">
+                              <BookMarked size={12} /> Citada en bibliografía
                             </span>
                           )}
                         </div>
-                        <p className="text-xs font-semibold text-[#173d3b]">
+                        <p className="text-sm font-semibold text-[#173d3b]">
                           {finding.sourceLabel}
                           {finding.year ? ` (${finding.year})` : ''}
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-3 text-[11px] text-[#52766d]">
+                      <div className="flex items-center gap-3 text-xs text-[#52766d]">
                         <span>
                           Pág. objetivo {finding.targetPage} · fuente {finding.sourcePage}
                         </span>
@@ -465,29 +465,29 @@ export function AnalisisSimilitud() {
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 font-semibold text-[#087d70] hover:underline"
                           >
-                            Ver fuente <ExternalLink size={12} />
+                            Ver fuente <ExternalLink size={13} />
                           </a>
                         )}
                       </div>
                     </div>
 
-                    <blockquote className="mt-3 border-l-2 border-[#82c4a9] pl-3 text-xs leading-5 text-[#244f47]">
-                      <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wider text-[#58786f]">
+                    <blockquote className="mt-3 border-l-2 border-[#82c4a9] pl-3.5 text-sm leading-6 text-[#244f47]">
+                      <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#58786f]">
                         Fragmento en el manuscrito
                       </span>
                       “{finding.excerpt}”
                     </blockquote>
 
                     {finding.sourceExcerpt && finding.matchType !== 'exact' && (
-                      <blockquote className="mt-2 border-l-2 border-[#cfe4dc] pl-3 text-xs leading-5 text-[#52766d]">
-                        <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wider text-[#58786f]">
+                      <blockquote className="mt-2.5 border-l-2 border-[#cfe4dc] pl-3.5 text-sm leading-6 text-[#52766d]">
+                        <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#58786f]">
                           Fragmento en la fuente
                         </span>
                         “{finding.sourceExcerpt}”
                       </blockquote>
                     )}
 
-                    <p className="mt-2 text-[10px] text-[#52766d]">
+                    <p className="mt-2.5 text-xs text-[#52766d]">
                       {finding.matchedTokens}{' '}
                       {finding.matchType === 'exact'
                         ? 'palabras consecutivas coincidentes'
@@ -500,14 +500,14 @@ export function AnalisisSimilitud() {
             </div>
           ) : (
             report.status === 'completed' && (
-              <p className="rounded-xl bg-[#f3faf6] p-4 text-xs leading-5 text-[#45665f]">
+              <p className="rounded-xl bg-[#f3faf6] p-4 text-sm leading-6 text-[#45665f]">
                 No se detectaron coincidencias relevantes en las fuentes consultadas. Esto
                 no garantiza por sí solo ausencia de plagio fuera de dichas fuentes.
               </p>
             )
           )}
 
-          <p className="border-t border-[#e3eee9] pt-3 text-[10px] leading-5 text-[#58786f]">
+          <p className="border-t border-[#e3eee9] pt-3 text-xs leading-5 text-[#58786f]">
             {report.disclaimer} Analizador {report.analyzerVersion}.
           </p>
         </section>

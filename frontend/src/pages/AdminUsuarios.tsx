@@ -38,6 +38,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
+import { PaginationBar } from '../components/ui/PaginationBar';
 import { useForm } from '../hooks/useForm';
 import { PanelUsuarios } from './PanelUsuarios';
 import { getProfileImageUrl } from '../utils/profileImage';
@@ -56,6 +57,8 @@ const userRoles: readonly UserRole[] = [
   'ADMIN',
 ];
 
+const USERS_PER_PAGE = 10;
+
 const isUserRole = (value: string): value is UserRole =>
   userRoles.some((role) => role === value);
 
@@ -70,6 +73,7 @@ export const AdminUsuarios = () => {
   const [especialidadesError, setEspecialidadesError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState<UserRole | 'TODOS'>('TODOS');
+  const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionFeedback, setActionFeedback] = useState<{
@@ -162,6 +166,20 @@ export const AdminUsuarios = () => {
 
     return matchesSearch && matchesRole;
   });
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, roleFilter]);
+
+  const totalUserPages = Math.max(
+    1,
+    Math.ceil(usuariosFiltrados.length / USERS_PER_PAGE),
+  );
+  const safeUserPage = Math.min(currentPage, totalUserPages);
+  const paginatedUsuarios = usuariosFiltrados.slice(
+    (safeUserPage - 1) * USERS_PER_PAGE,
+    safeUserPage * USERS_PER_PAGE,
+  );
 
   const openCreateModal = () => {
     setEditingUserId(null);
@@ -552,10 +570,10 @@ export const AdminUsuarios = () => {
                     Usuario
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Rol / Autor
+                    Especialidad
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Especialidad
+                    Rol / Autor
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
                     Estado
@@ -566,8 +584,8 @@ export const AdminUsuarios = () => {
                 </tr>
               </thead>
               <tbody>
-                {usuariosFiltrados.map((usuario, index) => {
-                  const isNearBottom = index >= usuariosFiltrados.length - 2;
+                {paginatedUsuarios.map((usuario, index) => {
+                  const isNearBottom = index >= paginatedUsuarios.length - 2;
                   const isPendingApproval =
                     !usuario.active &&
                     usuario.is_guest &&
@@ -875,6 +893,18 @@ export const AdminUsuarios = () => {
                 )}
               </tbody>
             </table>
+            <PaginationBar
+              currentPage={safeUserPage}
+              totalItems={usuariosFiltrados.length}
+              itemsPerPage={USERS_PER_PAGE}
+              onPageChange={(page) => {
+                setOpenMenuId(null);
+                setCurrentPage(page);
+              }}
+              ariaLabel="Paginación de usuarios"
+              itemLabel="usuarios"
+              className="mt-4"
+            />
           </div>
         )}
       </Card>
